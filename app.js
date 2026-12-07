@@ -1,237 +1,298 @@
+const EMAILJS_PUBLIC_KEY = "zTHQkpulTG2j8sVWl";
+const EMAILJS_SERVICE_ID = "service_0m2c3im";
+const EMAILJS_TEMPLATE_ID = "template_vhtzohi";
+
+if (window.emailjs) {
+  emailjs.init(EMAILJS_PUBLIC_KEY);
+}
+
 let currentUser = null;
 
-function initMascotWithoutBackground() {
-  const canvas = document.getElementById('lumenCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const img = new Image();
-  img.crossOrigin = 'Anonymous';
-  img.src = 'lumen.png';
+function sendRealEmail(targetEmail, linkText) {
+  if (!window.emailjs) return Promise.reject("EmailJS belum siap");
+  return emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+    email: targetEmail,
+    to_email: targetEmail,
+    link: linkText
+  });
+}
 
+function initMascotWithoutBackground() {
+  const canvas = document.getElementById("lumenCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const img = new Image();
+  img.crossOrigin = "Anonymous";
+  img.src = "lumen.png";
   img.onload = function () {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const d = imgData.data;
     for (let i = 0; i < d.length; i += 4) {
-      if (d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240) {
-        d[i + 3] = 0;
-      }
+      if (d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240) d[i + 3] = 0;
     }
     ctx.putImageData(imgData, 0, 0);
   };
 }
-
 function openAuthModal(tab) {
-  const modal = document.getElementById('authModal');
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
+  const modal = document.getElementById("authModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
   switchAuthTab(tab);
 }
 
 function closeAuthModal() {
-  const modal = document.getElementById('authModal');
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
+  const modal = document.getElementById("authModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
 }
+
 function switchAuthTab(tab) {
-  document.getElementById('registerView').classList.add('hidden');
-  document.getElementById('loginView').classList.add('hidden');
-  document.getElementById('forgotView').classList.add('hidden');
-  document.getElementById('forgotFeedback').classList.add('hidden');
-  document.getElementById(tab + 'View').classList.remove('hidden');
+  document.getElementById("registerView").classList.add("hidden");
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("forgotView").classList.add("hidden");
+  document.getElementById("forgotFeedback").classList.add("hidden");
+  document.getElementById(tab + "View").classList.remove("hidden");
 }
 
 function checkPasswordStrength(pwd) {
-  const msg = document.getElementById('passStrengthMsg');
+  const msg = document.getElementById("passStrengthMsg");
   const ok = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/.test(pwd);
-  msg.textContent = ok ? 'Password kuat!' : 'Harus min. 8 karakter (huruf besar, kecil, angka, simbol).';
-  msg.className = ok ? 'text-xs text-emerald-600 font-semibold' : 'text-xs text-rose-500';
+  msg.textContent = ok ? "Password kuat!" : "Harus min. 8 karakter (huruf besar, kecil, angka, simbol).";
+  msg.style.color = ok ? "#059669" : "#e11d48";
   return ok;
 }
 
 function handleRegister(e) {
   e.preventDefault();
-  const email = document.getElementById('regEmail').value.trim();
-  const username = document.getElementById('regUsername').value.trim();
-  const password = document.getElementById('regPassword').value;
-  if (!checkPasswordStrength(password)) return alert('Gunakan password yang kuat!');
+  const email = document.getElementById("regEmail").value.trim();
+  const username = document.getElementById("regUsername").value.trim();
+  const password = document.getElementById("regPassword").value;
+  if (!checkPasswordStrength(password)) return alert("Gunakan password yang kuat!");
 
-  const users = JSON.parse(localStorage.getItem('alentia_users') || '[]');
+  const users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
   if (users.some(u => u.email === email || u.username === username)) {
-    alert('Akun sudah terdaftar, silakan login.');
-    return switchAuthTab('login');
+    alert("Email atau username sudah terdaftar, silakan login.");
+    return switchAuthTab("login");
   }
   const user = { email, username, password };
   users.push(user);
-  localStorage.setItem('alentia_users', JSON.stringify(users));
+  localStorage.setItem("alentia_users", JSON.stringify(users));
+  alert("Pendaftaran berhasil! Selamat datang, " + username);
   completeLogin(user);
 }
+
 function handleLogin(e) {
   e.preventDefault();
-  const id = document.getElementById('loginIdentity').value.trim();
-  const pw = document.getElementById('loginPassword').value;
-  const users = JSON.parse(localStorage.getItem('alentia_users') || '[]');
+  const id = document.getElementById("loginIdentity").value.trim();
+  const pw = document.getElementById("loginPassword").value;
+  const users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
   const found = users.find(u => (u.email === id || u.username === id) && u.password === pw);
 
-  if (!found && users.length > 0) return alert('Username/email atau password salah.');
-  completeLogin(found || { username: id.split('@')[0], email: id.includes('@') ? id : id + '@pelajar.id' });
+  if (!found) {
+    return alert("Username/email atau password salah. Jika belum punya akun, silakan Daftar dulu.");
+  }
+  completeLogin(found);
 }
 
 function handleGoogleAuth() {
-  const email = prompt('Masukkan email Akun Google Anda:', 'pelajar.indonesia@gmail.com');
-  if (email && email.includes('@')) completeLogin({ username: email.split('@')[0], email });
+  const email = prompt("Masukkan email Akun Google Anda:", "pelajar.indonesia@gmail.com");
+  if (email && email.includes("@")) {
+    const users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
+    let user = users.find(u => u.email === email);
+    if (!user) {
+      user = { username: email.split("@")[0], email: email, password: "GoogleAuthUser#1" };
+      users.push(user);
+      localStorage.setItem("alentia_users", JSON.stringify(users));
+    }
+    completeLogin(user);
+  }
 }
 
 function handleForgotPassword(e) {
   e.preventDefault();
-  const email = document.getElementById('forgotEmail').value.trim();
-  const fb = document.getElementById('forgotFeedback');
-  fb.innerHTML = 'Tautan reset password telah dikirim ke <strong>' + email + '</strong>.';
-  fb.classList.remove('hidden');
+  const email = document.getElementById("forgotEmail").value.trim();
+  const fb = document.getElementById("forgotFeedback");
+  const users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
+  const found = users.find(u => u.email === email);
+
+  if (!found) {
+    fb.textContent = "Email " + email + " belum terdaftar di sistem.";
+    fb.classList.remove("hidden");
+    return;
+  }
+
+  fb.textContent = "Sedang mengirim tautan reset password ke " + email + "...";
+  fb.classList.remove("hidden");
+
+  const resetUrl = window.location.origin + window.location.pathname + "?reset=" + encodeURIComponent(email);
+  sendRealEmail(email, resetUrl)
+    .then(() => {
+      fb.textContent = "Tautan reset password berhasil terkirim ke Gmail " + email + "! Cek kotak masuk atau folder Spam.";
+    })
+    .catch((err) => {
+      fb.textContent = "Gagal mengirim email: " + JSON.stringify(err);
+    });
 }
 
 function completeLogin(user) {
   currentUser = user;
+  localStorage.setItem("alentia_active_session", JSON.stringify(user));
   closeAuthModal();
-  document.getElementById('userBadge').textContent = 'Halo, ' + user.username;
-  const brand = document.getElementById('brandHeader');
-  brand.classList.remove('brand-center', 'pt-12');
-  brand.classList.add('brand-top-left');
-  document.getElementById('page1').classList.add('hidden');
-  document.getElementById('page2').classList.remove('hidden');
+  document.getElementById("userBadge").textContent = "Halo, " + user.username;
+  const brand = document.getElementById("brandHeader");
+  brand.classList.remove("brand-center");
+  brand.classList.add("brand-top-left");
+  document.getElementById("page1").classList.add("hidden");
+  document.getElementById("page2").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function logoutUser() {
   currentUser = null;
-  const brand = document.getElementById('brandHeader');
-  brand.classList.remove('brand-top-left');
-  brand.classList.add('brand-center', 'pt-12');
-  document.getElementById('page2').classList.add('hidden');
-  document.getElementById('page1').classList.remove('hidden');
+  localStorage.removeItem("alentia_active_session");
+  const brand = document.getElementById("brandHeader");
+  brand.classList.remove("brand-top-left");
+  brand.classList.add("brand-center");
+  document.getElementById("page2").classList.add("hidden");
+  document.getElementById("page1").classList.remove("hidden");
 }
 
 function showFeatureSection(id) {
-  document.getElementById('programSection').classList.add('hidden');
-  document.getElementById('tesSection').classList.add('hidden');
-  document.getElementById(id).classList.remove('hidden');
+  document.getElementById("programSection").classList.add("hidden");
+  document.getElementById("tesSection").classList.add("hidden");
+  const el = document.getElementById(id);
+  el.classList.remove("hidden");
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 const CATEGORIES = [
-  { name: 'Akademik', cluster: 'HUMANIORA' },
-  { name: 'Sains dan Teknologi', cluster: 'STEM' },
-  { name: 'Matematika', cluster: 'STEM' },
-  { name: 'Bahasa dan Sastra', cluster: 'HUMANIORA' },
-  { name: 'Seni dan Desain', cluster: 'KREATIF' },
-  { name: 'Olahraga', cluster: 'BISNIS_FISIK' },
-  { name: 'Debat dan Public Speaking', cluster: 'HUMANIORA' },
-  { name: 'Karya Tulis Ilmiah', cluster: 'STEM' },
-  { name: 'Bisnis dan Kewirausahaan', cluster: 'BISNIS_FISIK' },
-  { name: 'Coding dan Pemrograman', cluster: 'STEM' },
-  { name: 'Fotografi dan Videografi', cluster: 'KREATIF' },
-  { name: 'Lingkungan dan Sosial', cluster: 'HUMANIORA' },
-  { name: 'Inovasi dan Penelitian', cluster: 'STEM' },
-  { name: 'Keagamaan', cluster: 'HUMANIORA' },
-  { name: 'Esports dan Game', cluster: 'BISNIS_FISIK' }
+  { name: "Akademik", cluster: "HUMANIORA" },
+  { name: "Sains dan Teknologi", cluster: "STEM" },
+  { name: "Matematika", cluster: "STEM" },
+  { name: "Bahasa dan Sastra", cluster: "HUMANIORA" },
+  { name: "Seni dan Desain", cluster: "KREATIF" },
+  { name: "Olahraga", cluster: "BISNIS_FISIK" },
+  { name: "Debat dan Public Speaking", cluster: "HUMANIORA" },
+  { name: "Karya Tulis Ilmiah", cluster: "STEM" },
+  { name: "Bisnis dan Kewirausahaan", cluster: "BISNIS_FISIK" },
+  { name: "Coding dan Pemrograman", cluster: "STEM" },
+  { name: "Fotografi dan Videografi", cluster: "KREATIF" },
+  { name: "Lingkungan dan Sosial", cluster: "HUMANIORA" },
+  { name: "Inovasi dan Penelitian", cluster: "STEM" },
+  { name: "Keagamaan", cluster: "HUMANIORA" },
+  { name: "Esports dan Game", cluster: "BISNIS_FISIK" }
 ];
 
-const OFFICIAL_LINKS = {
-  'Akademik': { org: 'Puspresnas Kemendikdasmen RI', guide: 'https://kemdikbud.go.id', reg: 'https://kemdikbud.go.id' },
-  'Sains dan Teknologi': { org: 'BPTI & Eduversal ISPO', guide: 'https://ispo.or.id', reg: 'https://kemdikbud.go.id' },
-  'Matematika': { org: 'Puspresnas & KPM KMNR', guide: 'https://kpmseikhlasnya.com', reg: 'https://kemdikbud.go.id' },
-  'Bahasa dan Sastra': { org: 'Badan Bahasa & FLS2N', guide: 'https://kemdikbud.go.id', reg: 'https://kemdikbud.go.id' },
-  'Seni dan Desain': { org: 'FLS2N & FSRD ITB', guide: 'https://itb.ac.id', reg: 'https://kemdikbud.go.id' },
-  'Olahraga': { org: 'O2SN Puspresnas & Kemenpora', guide: 'https://kemenpora.go.id', reg: 'https://kemdikbud.go.id' },
-  'Debat dan Public Speaking': { org: 'LDBI & NSDC Puspresnas', guide: 'https://kemdikbud.go.id', reg: 'https://kemdikbud.go.id' },
-  'Karya Tulis Ilmiah': { org: 'OPSI Puspresnas & LKIR BRIN', guide: 'https://brin.go.id', reg: 'https://kemdikbud.go.id' },
-  'Bisnis dan Kewirausahaan': { org: 'FIKSI Puspresnas & SBM ITB', guide: 'https://itb.ac.id', reg: 'https://kemdikbud.go.id' },
-  'Coding dan Pemrograman': { org: 'OSN Informatika & TOKI', guide: 'https://toki.id', reg: 'https://toki.id' },
-  'Fotografi dan Videografi': { org: 'FLS2N Film Pendek & Fotografi', guide: 'https://kemdikbud.go.id', reg: 'https://kemdikbud.go.id' },
-  'Lingkungan dan Sosial': { org: 'Kementerian LHK & Toyota Eco Youth', guide: 'https://menlhk.go.id', reg: 'https://astra.co.id' },
-  'Inovasi dan Penelitian': { org: 'NYIA BRIN & LKS SMK', guide: 'https://brin.go.id', reg: 'https://kemdikbud.go.id' },
-  'Keagamaan': { org: 'Kementerian Agama RI (KSM & MYRES)', guide: 'https://kemenag.go.id', reg: 'https://kemenag.go.id' },
-  'Esports dan Game': { org: 'PBESI & Garudaku Pelajar', guide: 'https://garudaku.com', reg: 'https://garudaku.com' }
-};
-const SCALES = ['Kota/Kabupaten', 'Provinsi', 'Nasional', 'Internasional'];
-const PROGRAMS_DB = [];
-
-CATEGORIES.forEach((cat, cIdx) => {
-  const info = OFFICIAL_LINKS[cat.name];
-  for (let i = 1; i <= 44; i++) {
-    const scale = SCALES[(i - 1) % 4];
-    const m = String(((cIdx + i) % 12) + 1).padStart(2, '0');
-    const d = String(((i * 3) % 27) + 1).padStart(2, '0');
-    const hue = (cIdx * 24 + i * 7) % 360;
-    PROGRAMS_DB.push({
-      category: cat.name,
-      cluster: cat.cluster,
-      title: 'Kompetisi ' + cat.name + ' Pelajar — Seri ' + i + ' (' + scale + ')',
-      organizer: info.org,
-      scale: scale,
-      deadline: '2026-' + m + '-' + d,
-      guidebook: info.guide,
-      registerUrl: info.reg,
-      bg: 'linear-gradient(135deg, hsl(' + hue + ',75%,88%), hsl(' + ((hue + 40) % 360) + ',70%,82%))'
-    });
-  }
-});
-
-let selectedCategory = 'Akademik';
-let selectedScale = 'Nasional';
-
-function renderCategoryButtons() {
-  const cluster = document.getElementById('clusterFilter').value;
-  const box = document.getElementById('categoryButtons');
-  const list = cluster === 'ALL' ? CATEGORIES : CATEGORIES.filter(c => c.cluster === cluster);
-  if (!list.some(c => c.name === selectedCategory)) selectedCategory = list[0].name;
-
-  box.innerHTML = list.map(c => {
-    const active = c.name === selectedCategory;
-    const cls = active ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-indigo-50';
-    return '<button type="button" onclick="selectedCategory=\'' + c.name + '\';renderCategoryButtons()" class="px-4 py-2 rounded-xl text-xs ' + cls + '">' + c.name + '</button>';
-  }).join('');
-}
+let selectedCategory = "Akademik";
+let selectedScale = "Nasional";
 
 function selectScale(scale) {
   selectedScale = scale;
-  document.querySelectorAll('.scale-btn').forEach(b => {
-    const active = b.dataset.scale === scale;
-    b.className = active
-      ? 'scale-btn px-3 py-2.5 rounded-xl border border-indigo-600 text-xs font-bold bg-indigo-600 text-white'
-      : 'scale-btn px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white';
+  document.querySelectorAll(".scale-btn").forEach(function (b) {
+    var active = b.dataset.scale === scale;
+    b.style.background = active ? "#4f46e5" : "#ffffff";
+    b.style.color = active ? "#ffffff" : "#334155";
+    b.style.borderColor = active ? "#4f46e5" : "#cbd5e1";
+    b.style.fontWeight = active ? "700" : "600";
   });
 }
+function renderCategoryButtons() {
+  var cluster = document.getElementById("clusterFilter").value;
+  var box = document.getElementById("categoryButtons");
+  box.innerHTML = "";
+  var list = cluster === "ALL" ? CATEGORIES : CATEGORIES.filter(function(c) {
+    return c.cluster === cluster;
+  });
+  var found = list.some(function(c) {
+    return c.name === selectedCategory;
+  });
+  if (!found && list.length > 0) {
+    selectedCategory = list[0].name;
+  }
 
-function executeProgramSearch() {
-  const dateVal = document.getElementById('searchDate').value;
-  if (!dateVal) return alert('Pilih tanggal pencarian terlebih dahulu.');
-
-  const allCat = PROGRAMS_DB.filter(p => p.category === selectedCategory);
-  const sorted = allCat.filter(p => p.scale === selectedScale).concat(allCat.filter(p => p.scale !== selectedScale));
-
-  document.getElementById('resultSummaryTitle').textContent = selectedCategory + ' • Skala: ' + selectedScale + ' (' + dateVal + ')';
-  document.getElementById('resultCountBadge').textContent = sorted.length + ' Program Aktif';
-  document.getElementById('programCardsGrid').innerHTML = sorted.map(item =>
-    '<div class="bg-white rounded-2xl overflow-hidden shadow-md border flex flex-col justify-between">' +
-      '<div>' +
-        '<div style="background:' + item.bg + '" class="h-32 p-4 flex flex-col justify-between">' +
-          '<span class="self-start px-2.5 py-1 rounded-lg bg-white/90 text-[11px] font-bold">' + item.scale + '</span>' +
-          '<p class="font-extrabold text-sm text-slate-800">' + item.title + '</p>' +
-        '</div>' +
-        '<div class="p-4 space-y-1.5 text-xs">' +
-          '<p><strong>Penyelenggara:</strong> ' + item.organizer + '</p>' +
-          '<p><strong>Deadline:</strong> <span class="text-rose-600 font-semibold">' + item.deadline + '</span></p>' +
-        '</div>' +
-      '</div>' +
-      '<div class="px-4 pb-4 flex gap-2">' +
-        '<a href="' + item.guidebook + '" target="_blank" class="flex-1 text-center py-2 rounded-xl border border-indigo-200 text-indigo-700 font-semibold text-xs">Guidebook</a>' +
-        '<a href="' + item.registerUrl + '" target="_blank" class="flex-1 text-center py-2 rounded-xl bg-indigo-600 text-white font-semibold text-xs">Daftar</a>' +
-      '</div>' +
-    '</div>'
-  ).join('');
-
-  document.getElementById('programResultsContainer').classList.remove('hidden');
+  list.forEach(function(c) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = c.name;
+    var active = c.name === selectedCategory;
+    btn.style.background = active ? "#4f46e5" : "#ffffff";
+    btn.style.color = active ? "#ffffff" : "#334155";
+    btn.style.border = active ? "1px solid #4f46e5" : "1px solid #cbd5e1";
+    btn.style.fontWeight = active ? "700" : "500";
+    btn.style.padding = "8px 14px";
+    btn.style.borderRadius = "10px";
+    btn.style.fontSize = "12px";
+    btn.style.cursor = "pointer";
+    btn.onclick = function() {
+      selectedCategory = c.name;
+      renderCategoryButtons();
+    };
+    box.appendChild(btn);
+  });
 }
-let selectedGrade = 'Kelas 10';
+function executeProgramSearch() {
+  var dateVal = document.getElementById("searchDate").value;
+  if (!dateVal) return alert("Pilih tanggal pencarian terlebih dahulu.");
+  var db = window.REAL_PROGRAMS_DB || [];
+  var allCat = db.filter(function(p) { return p.category === selectedCategory; });
+  var sorted = allCat.filter(function(p) { return p.scale === selectedScale; })
+    .concat(allCat.filter(function(p) { return p.scale !== selectedScale; }));
+
+  document.getElementById("resultSummaryTitle").textContent = selectedCategory + " • Skala: " + selectedScale + " (" + dateVal + ")";
+  document.getElementById("resultCountBadge").textContent = sorted.length + " Program Aktif";
+  var grid = document.getElementById("programCardsGrid");
+  grid.innerHTML = "";
+
+  sorted.forEach(function(item) {
+    var card = document.createElement("div");
+    card.style.cssText = "background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 8px 20px rgba(0,0,0,0.05);display:flex;flex-direction:column;justify-content:space-between;";
+
+    var banner = document.createElement("div");
+    banner.style.cssText = "background:" + item.bg + ";padding:16px;min-height:110px;";
+    var badge = document.createElement("span");
+    badge.textContent = item.scale;
+    badge.style.cssText = "background:rgba(255,255,255,0.92);padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;";
+    var titleEl = document.createElement("p");
+    titleEl.textContent = item.title;
+    titleEl.style.cssText = "font-weight:800;font-size:14px;color:#1e293b;margin:10px 0 0;";
+    banner.appendChild(badge);
+    banner.appendChild(titleEl);
+
+    var info = document.createElement("div");
+    info.style.cssText = "padding:14px 16px;font-size:12px;line-height:1.6;";
+    var orgP = document.createElement("p");
+    orgP.textContent = "Penyelenggara: " + item.organizer;
+    var deadP = document.createElement("p");
+    deadP.textContent = "Deadline: " + item.deadline;
+    deadP.style.color = "#e11d48";
+    deadP.style.fontWeight = "700";
+    info.appendChild(orgP);
+    info.appendChild(deadP);
+
+    var actions = document.createElement("div");
+    actions.style.cssText = "padding:0 16px 16px;display:flex;gap:8px;";
+    var linkG = document.createElement("a");
+    linkG.href = item.guidebook;
+    linkG.target = "_blank";
+    linkG.textContent = "Guidebook";
+    linkG.style.cssText = "flex:1;text-align:center;padding:8px;border-radius:10px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font-weight:700;font-size:12px;text-decoration:none;";
+    var linkR = document.createElement("a");
+    linkR.href = item.registerUrl;
+    linkR.target = "_blank";
+    linkR.textContent = "Daftar";
+    linkR.style.cssText = "flex:1;text-align:center;padding:8px;border-radius:10px;background:#4f46e5;color:#fff;font-weight:700;font-size:12px;text-decoration:none;";
+    actions.appendChild(linkG);
+    actions.appendChild(linkR);
+
+    card.appendChild(banner);
+    card.appendChild(info);
+    card.appendChild(actions);
+    grid.appendChild(card);
+  });
+  document.getElementById("programResultsContainer").classList.remove("hidden");
+}
+let selectedGrade = "Kelas 10";
 let quizQuestions = [];
 let userAnswers = {};
 let currentQIndex = 0;
@@ -240,45 +301,48 @@ let secondsRemaining = 3600;
 
 function selectGrade(grade) {
   selectedGrade = grade;
-  document.querySelectorAll('.grade-btn').forEach(b => {
-    b.className = b.dataset.grade === grade
-      ? 'grade-btn px-7 py-3.5 rounded-2xl border-2 border-indigo-600 bg-indigo-600 font-bold text-white'
-      : 'grade-btn px-7 py-3.5 rounded-2xl border-2 border-slate-200 bg-white font-bold';
+  document.querySelectorAll(".grade-btn").forEach(function(b) {
+    var active = b.dataset.grade === grade;
+    b.style.background = active ? "#4f46e5" : "#ffffff";
+    b.style.color = active ? "#ffffff" : "#334155";
+    b.style.borderColor = active ? "#4f46e5" : "#cbd5e1";
   });
 }
 
 function buildQuestionBank(grade) {
-  const mult = grade === 'Kelas 10' ? 1 : (grade === 'Kelas 11' ? 2 : 3);
-  const bank = [];
+  var mult = grade === "Kelas 10" ? 1 : (grade === "Kelas 11" ? 2 : 3);
+  var bank = [];
 
-  for (let i = 1; i <= 15; i++) {
-    const a = (i + 2) * mult;
-    const b = i * 3 + 4;
-    const ans = b + a * 2;
+  for (var i = 1; i <= 15; i++) {
+    var a = (i + 2) * mult;
+    var b = i * 3 + 4;
+    var ans = b + a * 2;
     bank.push({
-      domain: 'Numerasi',
-      question: '[' + grade + ' • Numerasi #' + i + '] Sampel awal = ' + b + ' unit, bertambah ' + a + ' unit per hari. Berapa total sampel setelah 2 hari?',
-      options: [(ans - a) + ' unit', ans + ' unit', (ans + b) + ' unit', (ans + a * 2) + ' unit'],
+      domain: "Numerasi",
+      question: "[" + grade + " • Numerasi #" + i + "] Sampel awal = " + b + " unit, bertambah " + a + " unit per hari. Berapa total sampel setelah 2 hari?",
+      options: [(ans - a) + " unit", ans + " unit", (ans + b) + " unit", (ans + a * 2) + " unit"],
       correctIndex: 1,
-      explanation: 'Total = ' + b + ' + (2 x ' + a + ') = ' + ans + ' unit.'
+      explanation: "Total = " + b + " + (2 x " + a + ") = " + ans + " unit."
     });
     bank.push({
-      domain: 'Literasi',
-      question: '[' + grade + ' • Literasi #' + i + '] "Inovasi pendidikan berkelanjutan membutuhkan kolaborasi aktif pelajar dan guru." Gagasan utama kalimat tersebut adalah...',
+      domain: "Literasi",
+      question: "[" + grade + " • Literasi #" + i + "] 'Inovasi pendidikan berkelanjutan membutuhkan kolaborasi aktif pelajar dan guru.' Gagasan utama kalimat tersebut adalah...",
       options: [
-        'Kolaborasi pelajar dan guru kunci inovasi pendidikan berkelanjutan.',
-        'Inovasi pendidikan tidak membutuhkan peran guru.',
-        'Pelajar bekerja sendiri tanpa dukungan sekolah.',
-        'Pendidikan berkelanjutan sulit diterapkan.'
+        "Kolaborasi pelajar dan guru kunci inovasi pendidikan berkelanjutan.",
+        "Inovasi pendidikan tidak membutuhkan peran guru.",
+        "Pelajar bekerja sendiri tanpa dukungan sekolah.",
+        "Pendidikan berkelanjutan sulit diterapkan."
       ],
       correctIndex: 0,
-      explanation: 'Kalimat utama menegaskan pentingnya sinergi pelajar dan guru.'
+      explanation: "Kalimat utama menegaskan pentingnya sinergi pelajar dan guru."
     });
   }
 
-  for (let i = bank.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [bank[i], bank[j]] = [bank[j], bank[i]];
+  for (var k = bank.length - 1; k > 0; k--) {
+    var j = Math.floor(Math.random() * (k + 1));
+    var tmp = bank[k];
+    bank[k] = bank[j];
+    bank[j] = tmp;
   }
   return bank;
 }
@@ -288,48 +352,69 @@ function startAssessment() {
   userAnswers = {};
   currentQIndex = 0;
   secondsRemaining = 3600;
-
-  document.getElementById('classSelectBox').classList.add('hidden');
-  document.getElementById('quizResultBox').classList.add('hidden');
-  document.getElementById('quizWorkspace').classList.remove('hidden');
-  document.getElementById('quizGradeLabel').textContent = 'Asesmen ' + selectedGrade;
-
+  document.getElementById("classSelectBox").classList.add("hidden");
+  document.getElementById("quizResultBox").classList.add("hidden");
+  document.getElementById("quizWorkspace").classList.remove("hidden");
+  document.getElementById("quizGradeLabel").textContent = "Asesmen " + selectedGrade;
   renderCurrentQuestion();
+
   clearInterval(timerInterval);
-  timerInterval = setInterval(() => {
+  timerInterval = setInterval(function() {
     secondsRemaining--;
-    const h = String(Math.floor(secondsRemaining / 3600)).padStart(2, '0');
-    const m = String(Math.floor((secondsRemaining % 3600) / 60)).padStart(2, '0');
-    const s = String(secondsRemaining % 60).padStart(2, '0');
-    document.getElementById('timerDisplay').textContent = h + ':' + m + ':' + s;
+    var h = String(Math.floor(secondsRemaining / 3600)).padStart(2, "0");
+    var m = String(Math.floor((secondsRemaining % 3600) / 60)).padStart(2, "0");
+    var s = String(secondsRemaining % 60).padStart(2, "0");
+    document.getElementById("timerDisplay").textContent = h + ":" + m + ":" + s;
     if (secondsRemaining <= 0) finishAssessment(true);
   }, 1000);
 }
 function renderCurrentQuestion() {
-  const q = quizQuestions[currentQIndex];
-  document.getElementById('qNumberBadge').textContent = 'Soal ' + (currentQIndex + 1) + ' dari 30';
-  document.getElementById('qDomainBadge').textContent = q.domain;
-  document.getElementById('qText').textContent = q.question;
+  var q = quizQuestions[currentQIndex];
+  document.getElementById("qNumberBadge").textContent = "Soal " + (currentQIndex + 1) + " dari 30";
+  document.getElementById("qDomainBadge").textContent = q.domain;
+  document.getElementById("qText").textContent = q.question;
 
-  const letters = ['A', 'B', 'C', 'D'];
-  document.getElementById('qOptions').innerHTML = q.options.map((opt, idx) => {
-    const sel = userAnswers[currentQIndex] === idx;
-    return '<button type="button" onclick="userAnswers[' + currentQIndex + ']=' + idx + ';renderCurrentQuestion()" class="w-full text-left p-3.5 rounded-xl border ' + (sel ? 'border-indigo-600 bg-indigo-50 font-semibold' : 'bg-white') + '">' + letters[idx] + '. ' + opt + '</button>';
-  }).join('');
+  var optBox = document.getElementById("qOptions");
+  optBox.innerHTML = "";
+  var letters = ["A", "B", "C", "D"];
+  q.options.forEach(function(opt, idx) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = letters[idx] + ". " + opt;
+    var sel = userAnswers[currentQIndex] === idx;
+    btn.style.cssText = sel
+      ? "display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:12px;cursor:pointer;background:#eef2ff;border:2px solid #4f46e5;color:#312e81;font-weight:700;"
+      : "display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:12px;cursor:pointer;background:#ffffff;border:1px solid #cbd5e1;color:#334155;";
+    btn.onclick = function() {
+      userAnswers[currentQIndex] = idx;
+      renderCurrentQuestion();
+    };
+    optBox.appendChild(btn);
+  });
 
-  document.getElementById('questionPalette').innerHTML = quizQuestions.map((_, idx) => {
-    const cls = idx === currentQIndex ? 'bg-indigo-600 text-white' : (userAnswers[idx] !== undefined ? 'bg-teal-100 text-teal-800' : 'bg-white');
-    return '<button type="button" onclick="currentQIndex=' + idx + ';renderCurrentQuestion()" class="py-1 rounded border text-xs font-bold ' + cls + '">' + (idx + 1) + '</button>';
-  }).join('');
+  var palBox = document.getElementById("questionPalette");
+  palBox.innerHTML = "";
+  quizQuestions.forEach(function(_, idx) {
+    var pBtn = document.createElement("button");
+    pBtn.type = "button";
+    pBtn.textContent = idx + 1;
+    var bg = idx === currentQIndex ? "#4f46e5" : (userAnswers[idx] !== undefined ? "#ccfbf1" : "#ffffff");
+    var col = idx === currentQIndex ? "#ffffff" : (userAnswers[idx] !== undefined ? "#115e59" : "#334155");
+    pBtn.style.cssText = "padding:6px 0;border-radius:8px;border:1px solid #cbd5e1;font-size:11px;font-weight:700;background:" + bg + ";color:" + col + ";";
+    pBtn.onclick = function() {
+      currentQIndex = idx;
+      renderCurrentQuestion();
+    };
+    palBox.appendChild(pBtn);
+  });
 
-  const count = Object.keys(userAnswers).length;
-  document.getElementById('answeredCounter').textContent = count;
-  document.getElementById('prevQBtn').disabled = currentQIndex === 0;
-
-  const isLast = currentQIndex === 29;
-  document.getElementById('nextQBtn').classList.toggle('hidden', isLast);
-  document.getElementById('finishQuizBtn').classList.toggle('hidden', !(isLast && count === 30));
-  document.getElementById('unansweredWarning').classList.toggle('hidden', !(isLast && count < 30));
+  var count = Object.keys(userAnswers).length;
+  document.getElementById("answeredCounter").textContent = count;
+  document.getElementById("prevQBtn").disabled = currentQIndex === 0;
+  var isLast = currentQIndex === 29;
+  document.getElementById("nextQBtn").classList.toggle("hidden", isLast);
+  document.getElementById("finishQuizBtn").classList.toggle("hidden", !(isLast && count === 30));
+  document.getElementById("unansweredWarning").classList.toggle("hidden", !(isLast && count < 30));
 }
 
 function navigateQuestion(step) {
@@ -338,64 +423,95 @@ function navigateQuestion(step) {
 }
 
 function finishAssessment(timeOut) {
-  if (!timeOut && Object.keys(userAnswers).length < 30) return alert('Jawab semua 30 soal terlebih dahulu!');
+  if (!timeOut && Object.keys(userAnswers).length < 30) return alert("Jawab semua 30 soal terlebih dahulu!");
   clearInterval(timerInterval);
-
-  let num = 0, lit = 0;
-  quizQuestions.forEach((q, i) => {
-    if (userAnswers[i] === q.correctIndex) q.domain === 'Numerasi' ? num++ : lit++;
+  var num = 0, lit = 0;
+  quizQuestions.forEach(function(q, i) {
+    if (userAnswers[i] === q.correctIndex) {
+      if (q.domain === "Numerasi") num++;
+      else lit++;
+    }
   });
 
-  let msg = 'Hebat! kemampuan literasimu luar biasa. Tingkatkan terus!';
-  if (num === 15 && lit === 15) msg = 'Hebat! Kemampuan numerasi dan literasimu luar biasa! Tingkatkan terus!';
-  else if (num >= lit) msg = 'Hebat! kemampuan numerasimu luar biasa. Tingkatkan terus.';
+  var msg = "Hebat! kemampuan literasimu luar biasa. Tingkatkan terus!";
+  if (num === 15 && lit === 15) msg = "Hebat! Kemampuan numerasi dan literasimu luar biasa! Tingkatkan terus!";
+  else if (num >= lit) msg = "Hebat! kemampuan numerasimu luar biasa. Tingkatkan terus.";
 
-  document.getElementById('quizWorkspace').classList.add('hidden');
-  document.getElementById('quizResultBox').classList.remove('hidden');
-  document.getElementById('abilityIndicatorText').textContent = '"' + msg + '"';
-  document.getElementById('numScoreText').textContent = num + ' / 15';
-  document.getElementById('litScoreText').textContent = lit + ' / 15';
-  document.getElementById('sentEmailTarget').textContent = currentUser ? currentUser.email : 'pelajar@alentia.id';
+  var emailAddr = currentUser ? currentUser.email : "yy1onmii@gmail.com";
+  var reviewUrl = window.location.origin + window.location.pathname + "#pembahasan-" + selectedGrade.replace(" ", "");
+  sendRealEmail(emailAddr, "Skor " + selectedGrade + " (Numerasi: " + num + "/15, Literasi: " + lit + "/15) - Link Pembahasan: " + reviewUrl);
 
-  const letters = ['A', 'B', 'C', 'D'];
-  document.getElementById('inlineSolutionDrawer').innerHTML = quizQuestions.map((q, i) =>
-    '<div class="p-3 bg-white rounded-xl border text-xs"><p class="font-bold">Soal #' + (i + 1) + ' (' + q.domain + ')</p><p>' + q.question + '</p><p class="text-emerald-700 font-semibold">Kunci: ' + letters[q.correctIndex] + ' — ' + q.explanation + '</p></div>'
-  ).join('');
+  document.getElementById("quizWorkspace").classList.add("hidden");
+  document.getElementById("quizResultBox").classList.remove("hidden");
+  document.getElementById("abilityIndicatorText").textContent = '"' + msg + '"';
+  document.getElementById("numScoreText").textContent = num + " / 15";
+  document.getElementById("litScoreText").textContent = lit + " / 15";
+  document.getElementById("sentEmailTarget").textContent = emailAddr;
+
+  var letters = ["A", "B", "C", "D"];
+  var drawer = document.getElementById("inlineSolutionDrawer");
+  drawer.innerHTML = "";
+  quizQuestions.forEach(function(q, i) {
+    var box = document.createElement("div");
+    box.style.cssText = "padding:10px;background:#fff;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:8px;font-size:12px;";
+    var p1 = document.createElement("p");
+    p1.style.fontWeight = "700";
+    p1.textContent = "Soal #" + (i + 1) + " (" + q.domain + ")";
+    var p2 = document.createElement("p");
+    p2.textContent = q.question;
+    var p3 = document.createElement("p");
+    p3.style.color = "#047857";
+    p3.style.fontWeight = "700";
+    p3.textContent = "Kunci: " + letters[q.correctIndex] + " — " + q.explanation;
+    box.appendChild(p1);
+    box.appendChild(p2);
+    box.appendChild(p3);
+    drawer.appendChild(box);
+  });
 }
 
 function toggleInlineReview(e) {
   e.preventDefault();
-  document.getElementById('inlineSolutionDrawer').classList.toggle('hidden');
+  document.getElementById("inlineSolutionDrawer").classList.toggle("hidden");
 }
 
 function resetAssessmentView() {
-  document.getElementById('quizResultBox').classList.add('hidden');
-  document.getElementById('classSelectBox').classList.remove('hidden');
+  document.getElementById("quizResultBox").classList.add("hidden");
+  document.getElementById("classSelectBox").classList.remove("hidden");
 }
 
 function toggleAIChat() {
-  document.getElementById('aiChatWindow').classList.toggle('hidden');
+  document.getElementById("aiChatWindow").classList.toggle("hidden");
 }
 
 function sendAIMessage(e) {
   e.preventDefault();
-  const input = document.getElementById('aiInput');
-  const txt = input.value.trim();
+  var input = document.getElementById("aiInput");
+  var txt = input.value.trim();
   if (!txt) return;
-  const box = document.getElementById('aiMessages');
-  box.innerHTML += '<div class="ml-auto max-w-[80%] bg-indigo-600 text-white p-2.5 rounded-2xl">' + txt + '</div>';
-  input.value = '';
-  setTimeout(() => {
-    box.innerHTML += '<div class="max-w-[85%] bg-white p-2.5 rounded-2xl shadow-sm">Saran Alentia AI untuk <strong>"' + txt + '"</strong>: Fokus pada 1 bidang lomba unggulan sesuai hasil tes Numerasi/Literasi, pelajari guidebook resmi penyelenggara, dan latihan soal rutin minimal 3 kali seminggu.</div>';
+  var box = document.getElementById("aiMessages");
+  var uMsg = document.createElement("div");
+  uMsg.style.cssText = "margin-left:auto;max-width:80%;background:#4f46e5;color:#fff;padding:8px 12px;border-radius:12px;margin-bottom:8px;";
+  uMsg.textContent = txt;
+  box.appendChild(uMsg);
+  input.value = "";
+
+  setTimeout(function() {
+    var aiMsg = document.createElement("div");
+    aiMsg.style.cssText = "max-width:85%;background:#fff;padding:8px 12px;border-radius:12px;margin-bottom:8px;border:1px solid #e2e8f0;";
+    aiMsg.textContent = "Saran Alentia AI untuk '" + txt + "': Sesuaikan pilihan lombamu dengan hasil Tes Numerasi/Literasi, baca guidebook resmi penyelenggara, dan latihan soal rutin minimal 3 kali seminggu.";
+    box.appendChild(aiMsg);
     box.scrollTop = box.scrollHeight;
   }, 400);
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener("DOMContentLoaded", function() {
   initMascotWithoutBackground();
-  const dateEl = document.getElementById('searchDate');
-  if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+  var saved = localStorage.getItem("alentia_active_session");
+  if (saved) completeLogin(JSON.parse(saved));
+  var dateEl = document.getElementById("searchDate");
+  if (dateEl) dateEl.value = new Date().toISOString().split("T")[0];
   renderCategoryButtons();
-  selectScale('Nasional');
-  selectGrade('Kelas 10');
+  selectScale("Nasional");
+  selectGrade("Kelas 10");
 });
