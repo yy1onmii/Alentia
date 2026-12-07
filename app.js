@@ -2,18 +2,34 @@ const EMAILJS_PUBLIC_KEY = "zTHQkpulTG2j8sVWl";
 const EMAILJS_SERVICE_ID = "service_0m2c3im";
 const EMAILJS_TEMPLATE_ID = "template_vhtzohi";
 
-if (window.emailjs) {
-  emailjs.init(EMAILJS_PUBLIC_KEY);
-}
-
 let currentUser = null;
 
+function ensureEmailJSLoaded() {
+  return new Promise(function(resolve, reject) {
+    if (window.emailjs) {
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+      return resolve(window.emailjs);
+    }
+    var script = document.createElement("script");
+    script.src = "https://jsdelivr.net";
+    script.onload = function() {
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+      resolve(window.emailjs);
+    };
+    script.onerror = function() {
+      reject("Gagal memuat pustaka EmailJS dari internet.");
+    };
+    document.head.appendChild(script);
+  });
+}
+
 function sendRealEmail(targetEmail, linkText) {
-  if (!window.emailjs) return Promise.reject("EmailJS belum siap");
-  return emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-    email: targetEmail,
-    to_email: targetEmail,
-    link: linkText
+  return ensureEmailJSLoaded().then(function(ejs) {
+    return ejs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      email: targetEmail,
+      to_email: targetEmail,
+      link: linkText
+    });
   });
 }
 
@@ -24,7 +40,7 @@ function initMascotWithoutBackground() {
   const img = new Image();
   img.crossOrigin = "Anonymous";
   img.src = "lumen.png";
-  img.onload = function () {
+  img.onload = function() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -59,20 +75,20 @@ function switchAuthTab(tab) {
 function checkPasswordStrength(pwd) {
   const msg = document.getElementById("passStrengthMsg");
   const ok = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/.test(pwd);
-  msg.textContent = ok ? "Password kuat!" : "Harus min. 8 karakter (huruf besar, kecil, angka, simbol).";
+  msg.textContent = ok ? "Password kuat!" : "Min. 8 karakter (huruf besar, kecil, angka, simbol).";
   msg.style.color = ok ? "#059669" : "#e11d48";
   return ok;
 }
 
 function handleRegister(e) {
   e.preventDefault();
-  const email = document.getElementById("regEmail").value.trim();
+  const email = document.getElementById("regEmail").value.trim().toLowerCase();
   const username = document.getElementById("regUsername").value.trim();
   const password = document.getElementById("regPassword").value;
   if (!checkPasswordStrength(password)) return alert("Gunakan password yang kuat!");
 
   const users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
-  if (users.some(u => u.email === email || u.username === username)) {
+  if (users.some(u => u.email === email || u.username.toLowerCase() === username.toLowerCase())) {
     alert("Email atau username sudah terdaftar, silakan login.");
     return switchAuthTab("login");
   }
@@ -85,13 +101,13 @@ function handleRegister(e) {
 
 function handleLogin(e) {
   e.preventDefault();
-  const id = document.getElementById("loginIdentity").value.trim();
+  const id = document.getElementById("loginIdentity").value.trim().toLowerCase();
   const pw = document.getElementById("loginPassword").value;
   const users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
-  const found = users.find(u => (u.email === id || u.username === id) && u.password === pw);
+  const found = users.find(u => (u.email.toLowerCase() === id || u.username.toLowerCase() === id) && u.password === pw);
 
   if (!found) {
-    return alert("Username/email atau password salah. Jika belum punya akun, silakan Daftar dulu.");
+    return alert("Akun belum ditemukan atau password salah. Silakan Daftar terlebih dahulu.");
   }
   completeLogin(found);
 }
@@ -99,10 +115,11 @@ function handleLogin(e) {
 function handleGoogleAuth() {
   const email = prompt("Masukkan email Akun Google Anda:", "pelajar.indonesia@gmail.com");
   if (email && email.includes("@")) {
+    const cleanEmail = email.trim().toLowerCase();
     const users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
-    let user = users.find(u => u.email === email);
+    let user = users.find(u => u.email === cleanEmail);
     if (!user) {
-      user = { username: email.split("@")[0], email: email, password: "GoogleAuthUser#1" };
+      user = { username: cleanEmail.split("@")[0], email: cleanEmail, password: "GoogleAuthUser#1" };
       users.push(user);
       localStorage.setItem("alentia_users", JSON.stringify(users));
     }
@@ -112,7 +129,7 @@ function handleGoogleAuth() {
 
 function handleForgotPassword(e) {
   e.preventDefault();
-  const email = document.getElementById("forgotEmail").value.trim();
+  const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
   const fb = document.getElementById("forgotFeedback");
   const users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
   const found = users.find(u => u.email === email);
@@ -123,13 +140,13 @@ function handleForgotPassword(e) {
     return;
   }
 
-  fb.textContent = "Sedang mengirim tautan reset password ke " + email + "...";
+  fb.textContent = "Mengirim tautan reset password ke " + email + "...";
   fb.classList.remove("hidden");
 
   const resetUrl = window.location.origin + window.location.pathname + "?reset=" + encodeURIComponent(email);
   sendRealEmail(email, resetUrl)
     .then(() => {
-      fb.textContent = "Tautan reset password berhasil terkirim ke Gmail " + email + "! Cek kotak masuk atau folder Spam.";
+      fb.textContent = "Tautan reset password berhasil terkirim ke " + email + "! Cek kotak masuk atau folder Spam Gmail Anda.";
     })
     .catch((err) => {
       fb.textContent = "Gagal mengirim email: " + JSON.stringify(err);
@@ -189,7 +206,7 @@ let selectedScale = "Nasional";
 
 function selectScale(scale) {
   selectedScale = scale;
-  document.querySelectorAll(".scale-btn").forEach(function (b) {
+  document.querySelectorAll(".scale-btn").forEach(function(b) {
     var active = b.dataset.scale === scale;
     b.style.background = active ? "#4f46e5" : "#ffffff";
     b.style.color = active ? "#ffffff" : "#334155";
@@ -197,17 +214,13 @@ function selectScale(scale) {
     b.style.fontWeight = active ? "700" : "600";
   });
 }
+
 function renderCategoryButtons() {
   var cluster = document.getElementById("clusterFilter").value;
   var box = document.getElementById("categoryButtons");
   box.innerHTML = "";
-  var list = cluster === "ALL" ? CATEGORIES : CATEGORIES.filter(function(c) {
-    return c.cluster === cluster;
-  });
-  var found = list.some(function(c) {
-    return c.name === selectedCategory;
-  });
-  if (!found && list.length > 0) {
+  var list = cluster === "ALL" ? CATEGORIES : CATEGORIES.filter(function(c) { return c.cluster === cluster; });
+  if (!list.some(function(c) { return c.name === selectedCategory; }) && list.length > 0) {
     selectedCategory = list[0].name;
   }
 
@@ -231,6 +244,7 @@ function renderCategoryButtons() {
     box.appendChild(btn);
   });
 }
+
 function executeProgramSearch() {
   var dateVal = document.getElementById("searchDate").value;
   if (!dateVal) return alert("Pilih tanggal pencarian terlebih dahulu.");
