@@ -287,3 +287,42 @@ body {
   font-size: 0.9rem;
   cursor: pointer;
 }
+
+/* Warna Aktif Saat Tombol Diklik */
+.bg-indigo-600 {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+  border-color: #4f46e5 !important;
+}
+
+.bg-indigo-50 {
+  background: #eef2ff !important;
+  border-color: #4f46e5 !important;
+  color: #312e81 !important;
+  font-weight: 700 !important;
+}
+
+.bg-teal-100 {
+  background: #ccfbf1 !important;
+  color: #115e59 !important;
+}
+
+/* Mencegah Tombol Kategori & Nomor Soal Keluar Layar HP */
+#categoryButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#categoryButtons button, .scale-btn, .grade-btn {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#questionPalette {
+  grid-template-columns: repeat(6, 1fr) !important;
+}
