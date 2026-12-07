@@ -210,3 +210,80 @@ body {
   overflow: hidden;
   margin-bottom: 0.75rem;
 }
+
+/* Perbaikan Header Atas agar Tidak Tabrakan saat Scroll */
+.brand-top-left {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(10px);
+  padding: 6px 14px !important;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  z-index: 60 !important;
+}
+
+/* Perbaikan Kartu Program/Perlombaan agar Rapi & Jadi Tombol */
+#programCardsGrid > div {
+  background: #ffffff;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+#programCardsGrid > div > div:first-child > div:first-child {
+  padding: 1rem;
+  min-height: 120px;
+}
+
+#programCardsGrid > div > div:first-child > div:last-child {
+  padding: 1rem;
+  font-size: 0.85rem;
+}
+
+#programCardsGrid > div > div:last-child {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0 1rem 1rem;
+}
+
+#programCardsGrid a {
+  flex: 1;
+  text-align: center;
+  padding: 0.6rem;
+  border-radius: 0.75rem;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+#programCardsGrid a:first-child {
+  border: 1px solid #c7d2fe;
+  color: #4338ca;
+  background: #eef2ff;
+}
+
+#programCardsGrid a:last-child {
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+/* Perbaikan Pilihan Jawaban A, B, C, D agar Tersusun Vertikal Rapi */
+#qOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+#qOptions button {
+  width: 100%;
+  text-align: left;
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
