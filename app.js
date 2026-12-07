@@ -41,6 +41,8 @@ let registeredUsers = JSON.parse(localStorage.getItem("alentia_users") || "[]");
 
 let selectedCategory = "ALL";
 let selectedScale = "";
+let currentFilteredPrograms = [];
+let visibleProgramCount = 24;
 
 let selectedGrade = "";
 let currentQuestions = [];
@@ -72,6 +74,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (currentUser) {
     showDashboardPage(currentUser, false);
+  } else {
+    resetBrandToCenter(false);
   }
 });
 
@@ -285,6 +289,7 @@ function handleGoogleAuth() {
   closeAuthModal();
   showDashboardPage(user, true);
 }
+
 async function handleForgotPassword(event) {
   event.preventDefault();
   const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
@@ -376,10 +381,48 @@ function processResetPasswordToken() {
     console.error("Token reset tidak valid:", err);
   }
 }
+function resetBrandToCenter(animate = false) {
+  const header = document.getElementById("brandHeader");
+  if (!header) return;
+
+  header.removeAttribute("style");
+  header.classList.remove("brand-top");
+  header.classList.add("brand-center");
+
+  Object.assign(header.style, {
+    position: "relative",
+    top: "auto",
+    left: "auto",
+    right: "auto",
+    width: "100%",
+    height: "auto",
+    paddingTop: "24px",
+    paddingBottom: "12px",
+    margin: "0 auto",
+    textAlign: "center",
+    transform: "none",
+    background: "transparent",
+    boxShadow: "none",
+    zIndex: "10",
+    transition: animate ? "all 0.55s cubic-bezier(0.22, 1, 0.36, 1)" : "none"
+  });
+
+  const h1 = header.querySelector("h1");
+  if (h1) {
+    h1.removeAttribute("style");
+    Object.assign(h1.style, {
+      margin: "0 auto",
+      padding: "0",
+      textAlign: "center",
+      transition: animate ? "all 0.55s cubic-bezier(0.22, 1, 0.36, 1)" : "none"
+    });
+  }
+}
 
 function showDashboardPage(user, animate = true) {
   const header = document.getElementById("brandHeader");
-  const startRect = header ? header.getBoundingClientRect() : null;
+  const h1 = header ? header.querySelector("h1") : null;
+  const startRect = h1 ? h1.getBoundingClientRect() : null;
 
   document.getElementById("page1")?.classList.add("hidden");
   document.getElementById("page2")?.classList.remove("hidden");
@@ -387,7 +430,35 @@ function showDashboardPage(user, animate = true) {
   if (header) {
     header.classList.remove("brand-center");
     header.classList.add("brand-top");
-    const h1 = header.querySelector("h1");
+
+    const applyTargetStyle = () => {
+      Object.assign(header.style, {
+        position: "fixed",
+        top: "16px",
+        left: "20px",
+        right: "auto",
+        width: "auto",
+        height: "auto",
+        padding: "0",
+        margin: "0",
+        transform: "none",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "flex-start",
+        textAlign: "left",
+        background: "transparent",
+        boxShadow: "none",
+        zIndex: "45"
+      });
+      if (h1) {
+        Object.assign(h1.style, {
+          fontSize: "1.55rem",
+          lineHeight: "1.2",
+          margin: "0",
+          padding: "0"
+        });
+      }
+    };
 
     if (animate && startRect && startRect.width > 0) {
       Object.assign(header.style, {
@@ -395,42 +466,28 @@ function showDashboardPage(user, animate = true) {
         top: startRect.top + "px",
         left: startRect.left + "px",
         right: "auto",
-        transform: "none",
-        textAlign: "left",
+        width: "auto",
+        height: "auto",
+        padding: "0",
         margin: "0",
+        transform: "none",
+        background: "transparent",
+        boxShadow: "none",
         zIndex: "45",
         transition: "all 0.65s cubic-bezier(0.22, 1, 0.36, 1)"
       });
 
       if (h1) {
-        h1.style.transition = "font-size 0.65s cubic-bezier(0.22, 1, 0.36, 1)";
+        h1.style.transition = "all 0.65s cubic-bezier(0.22, 1, 0.36, 1)";
       }
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          header.style.top = "14px";
-          header.style.left = "20px";
-          if (h1) {
-            h1.style.fontSize = "1.55rem";
-            h1.style.margin = "0";
-          }
+          applyTargetStyle();
         });
       });
     } else {
-      Object.assign(header.style, {
-        position: "fixed",
-        top: "14px",
-        left: "20px",
-        right: "auto",
-        transform: "none",
-        textAlign: "left",
-        margin: "0",
-        zIndex: "45"
-      });
-      if (h1) {
-        h1.style.fontSize = "1.55rem";
-        h1.style.margin = "0";
-      }
+      applyTargetStyle();
     }
   }
 
@@ -450,24 +507,7 @@ function logoutUser() {
   document.getElementById("page2")?.classList.add("hidden");
   document.getElementById("page1")?.classList.remove("hidden");
 
-  const header = document.getElementById("brandHeader");
-  if (header) {
-    header.classList.remove("brand-top");
-    header.classList.add("brand-center");
-    header.style.transition = "all 0.5s ease";
-    header.style.top = "";
-    header.style.left = "";
-    header.style.right = "";
-    header.style.transform = "";
-    header.style.textAlign = "";
-    header.style.margin = "";
-
-    const h1 = header.querySelector("h1");
-    if (h1) {
-      h1.style.fontSize = "";
-      h1.style.margin = "";
-    }
-  }
+  resetBrandToCenter(true);
 }
 
 function showFeatureSection(sectionId) {
@@ -556,7 +596,6 @@ function executeProgramSearch() {
   const resultsContainer = document.getElementById("programResultsContainer");
   const titleEl = document.getElementById("resultSummaryTitle");
   const countEl = document.getElementById("resultCountBadge");
-  const grid = document.getElementById("programCardsGrid");
 
   const allowedCategories = (CATEGORY_CLUSTERS[cluster] || CATEGORY_CLUSTERS.ALL).map((c) =>
     c.trim().toLowerCase()
@@ -564,7 +603,7 @@ function executeProgramSearch() {
   const targetCategory = selectedCategory.trim().toLowerCase();
   const targetScale = selectedScale.trim().toLowerCase();
 
-  const filtered = db.filter((item) => {
+  currentFilteredPrograms = db.filter((item) => {
     const itemCat = String(item.category || "").trim().toLowerCase();
     const itemScale = String(item.scale || "").trim().toLowerCase();
     const itemDeadline = String(item.deadline || "").trim();
@@ -577,6 +616,8 @@ function executeProgramSearch() {
     return matchCluster && matchCategory && matchScale && matchDate;
   });
 
+  visibleProgramCount = 24;
+
   if (resultsContainer) resultsContainer.classList.remove("hidden");
   if (titleEl) {
     const catLabel = selectedCategory === "ALL" ? "Semua Bidang" : selectedCategory;
@@ -584,17 +625,30 @@ function executeProgramSearch() {
     titleEl.textContent = `Daftar Kompetisi: ${catLabel}${scaleLabel}`;
   }
   if (countEl) {
-    countEl.textContent = `${filtered.length} Program Ditemukan`;
+    countEl.textContent = `${currentFilteredPrograms.length} Program Ditemukan`;
   }
 
+  renderProgramCards();
+}
+
+function loadMorePrograms() {
+  visibleProgramCount += 24;
+  renderProgramCards();
+}
+
+function renderProgramCards() {
+  const grid = document.getElementById("programCardsGrid");
   if (!grid) return;
-  if (filtered.length === 0) {
+
+  if (currentFilteredPrograms.length === 0) {
     grid.innerHTML = `<p style="padding:14px;background:#f8fafc;border-radius:12px;color:#475569;margin-top:10px;">Tidak ada perlombaan yang cocok dengan kombinasi kategori dan skala yang dipilih.</p>`;
     return;
   }
 
-  grid.innerHTML = filtered
-    .slice(0, 60)
+  const shownItems = currentFilteredPrograms.slice(0, visibleProgramCount);
+  const remaining = currentFilteredPrograms.length - shownItems.length;
+
+  const cardsHtml = shownItems
     .map(
       (item) => `
       <div style="background:${item.bg || "#ffffff"};border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 4px 12px rgba(0,0,0,0.04);">
@@ -613,6 +667,17 @@ function executeProgramSearch() {
     `
     )
     .join("");
+
+  const loadMoreHtml =
+    remaining > 0
+      ? `<div style="text-align:center;margin-top:18px;">
+           <button type="button" onclick="loadMorePrograms()" style="padding:11px 24px;border-radius:999px;border:1px solid #4f46e5;background:#ffffff;color:#4f46e5;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,0.12);">
+             Muat Lebih Banyak (${remaining} lomba tersisa) &darr;
+           </button>
+         </div>`
+      : `<p style="text-align:center;font-size:12px;color:#64748b;margin-top:16px;">Semua ${currentFilteredPrograms.length} program telah ditampilkan.</p>`;
+
+  grid.innerHTML = cardsHtml + loadMoreHtml;
 }
 function selectGrade(grade) {
   selectedGrade = grade;
