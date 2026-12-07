@@ -2,20 +2,39 @@ const EMAILJS_PUBLIC_KEY = "zTHQkpulTG2j8sVW";
 const EMAILJS_SERVICE_ID = "service_0m2c3im";
 const EMAILJS_TEMPLATE_ID = "template_vhtzohi";
 
-(function loadEmailJSSDK() {
-  if (window.emailjs && typeof window.emailjs.init === "function") {
-    window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
-    return;
-  }
-  const script = document.createElement("script");
-  script.src = "https://jsdelivr.net";
-  script.onload = () => {
-    if (window.emailjs) {
-      window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+function ensureEmailJSReady() {
+  return new Promise((resolve) => {
+    if (window.emailjs && typeof window.emailjs.send === "function") {
+      try { window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); } catch (e) { window.emailjs.init(EMAILJS_PUBLIC_KEY); }
+      return resolve(true);
     }
-  };
-  document.head.appendChild(script);
-})();
+
+    const cdnUrls = [
+      "https://jsdelivr.net",
+      "https://unpkg.com"
+    ];
+
+    let idx = 0;
+    const tryLoad = () => {
+      if (idx >= cdnUrls.length) return resolve(false);
+      const s = document.createElement("script");
+      s.src = cdnUrls[idx++];
+      s.async = true;
+      s.onload = () => {
+        if (window.emailjs) {
+          try { window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); } catch (e) { window.emailjs.init(EMAILJS_PUBLIC_KEY); }
+          resolve(true);
+        } else {
+          tryLoad();
+        }
+      };
+      s.onerror = tryLoad;
+      document.head.appendChild(s);
+    };
+
+    tryLoad();
+  });
+}
 
 let currentUser = JSON.parse(localStorage.getItem("alentia_current_user") || "null");
 let registeredUsers = JSON.parse(localStorage.getItem("alentia_users") || "[]");
@@ -32,48 +51,19 @@ let remainingSeconds = 3600;
 
 const CATEGORY_CLUSTERS = {
   ALL: [
-    "Akademik",
-    "Sains dan Teknologi",
-    "Matematika",
-    "Bahasa dan Sastra",
-    "Seni dan Desain",
-    "Olahraga",
-    "Debat dan Public Speaking",
-    "Karya Tulis Ilmiah",
-    "Bisnis dan Kewirausahaan",
-    "Coding dan Pemrograman",
-    "Fotografi dan Videografi",
-    "Lingkungan dan Sosial",
-    "Inovasi dan Penelitian",
-    "Keagamaan",
-    "Esports dan Game"
+    "Akademik", "Sains dan Teknologi", "Matematika", "Bahasa dan Sastra",
+    "Seni dan Desain", "Olahraga", "Debat dan Public Speaking", "Karya Tulis Ilmiah",
+    "Bisnis dan Kewirausahaan", "Coding dan Pemrograman", "Fotografi dan Videografi",
+    "Lingkungan dan Sosial", "Inovasi dan Penelitian", "Keagamaan", "Esports dan Game"
   ],
-  STEM: [
-    "Sains dan Teknologi",
-    "Matematika",
-    "Coding dan Pemrograman",
-    "Inovasi dan Penelitian"
-  ],
-  HUMANIORA: [
-    "Akademik",
-    "Bahasa dan Sastra",
-    "Debat dan Public Speaking",
-    "Karya Tulis Ilmiah",
-    "Lingkungan dan Sosial",
-    "Keagamaan"
-  ],
-  KREATIF: [
-    "Seni dan Desain",
-    "Fotografi dan Videografi"
-  ],
-  BISNIS_FISIK: [
-    "Bisnis dan Kewirausahaan",
-    "Olahraga",
-    "Esports dan Game"
-  ]
+  STEM: ["Sains dan Teknologi", "Matematika", "Coding dan Pemrograman", "Inovasi dan Penelitian"],
+  HUMANIORA: ["Akademik", "Bahasa dan Sastra", "Debat dan Public Speaking", "Karya Tulis Ilmiah", "Lingkungan dan Sosial", "Keagamaan"],
+  KREATIF: ["Seni dan Desain", "Fotografi dan Videografi"],
+  BISNIS_FISIK: ["Bisnis dan Kewirausahaan", "Olahraga", "Esports dan Game"]
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+  ensureEmailJSReady();
   fixLoginInputField();
   fixAIChatPosition();
   renderCategoryButtons();
@@ -81,7 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
   processResetPasswordToken();
 
   if (currentUser) {
-    showDashboardPage(currentUser);
+    showDashboardPage(currentUser, false);
   }
 });
 
@@ -178,67 +168,92 @@ function handleRegister(event) {
   event.preventDefault();
   const email = document.getElementById("regEmail").value.trim().toLowerCase();
   const username = document.getElementById("regUsername").value.trim();
-  const password = document.getElementById("regPassword").value;
+  const password = document.getElementById("regPassword").value.trim();
 
   if (password.length < 8) {
     alert("Password minimal 8 karakter.");
     return;
   }
 
-  registeredUsers = JSON.parse(localStorage.getItem("alentia_users") || "[]");
-
-  const alreadyExists = registeredUsers.some(
-    (u) => u.email.toLowerCase() === email || u.username.toLowerCase() === username.toLowerCase()
-  );
-  if (alreadyExists) {
-    alert("Email atau Username sudah terdaftar! Silakan Login.");
-    switchAuthTab("login");
-    return;
+  let users = [];
+  try {
+    users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
+  } catch (e) {
+    users = [];
   }
 
-  const newUser = { email, username, password };
-  registeredUsers.push(newUser);
-  localStorage.setItem("alentia_users", JSON.stringify(registeredUsers));
+  const idx = users.findIndex(
+    (u) => u.email.toLowerCase() === email || u.username.toLowerCase() === username.toLowerCase()
+  );
 
-  currentUser = newUser;
-  localStorage.setItem("alentia_current_user", JSON.stringify(newUser));
+  const userData = { email, username, password };
+  if (idx !== -1) {
+    users[idx] = userData;
+  } else {
+    users.push(userData);
+  }
+
+  registeredUsers = users;
+  localStorage.setItem("alentia_users", JSON.stringify(users));
+
+  currentUser = userData;
+  localStorage.setItem("alentia_current_user", JSON.stringify(userData));
+
   closeAuthModal();
-  showDashboardPage(newUser);
+  showDashboardPage(userData, true);
 }
 
 function handleLogin(event) {
   event.preventDefault();
   fixLoginInputField();
 
-  const identifierEl = document.getElementById("loginIdentifier");
-  const passwordEl = document.getElementById("loginPassword");
-
-  const identifier = (identifierEl ? identifierEl.value : "").trim().toLowerCase();
-  const password = passwordEl ? passwordEl.value : "";
+  const identifier = (document.getElementById("loginIdentifier")?.value || "").trim().toLowerCase();
+  const password = (document.getElementById("loginPassword")?.value || "").trim();
 
   if (!identifier || !password) {
     alert("Harap isi Username/Email dan Password.");
     return;
   }
 
-  registeredUsers = JSON.parse(localStorage.getItem("alentia_users") || "[]");
+  let users = [];
+  try {
+    users = JSON.parse(localStorage.getItem("alentia_users") || "[]");
+  } catch (e) {
+    users = [];
+  }
 
-  const user = registeredUsers.find(
+  if (users.length === 0) {
+    alert("Akun belum terdaftar di browser ini. Silakan klik 'Daftar' terlebih dahulu.");
+    switchAuthTab("register");
+    return;
+  }
+
+  const user = users.find(
     (u) =>
-      (u.username.trim().toLowerCase() === identifier ||
-        u.email.trim().toLowerCase() === identifier) &&
-      u.password === password
+      String(u.username || "").trim().toLowerCase() === identifier ||
+      String(u.email || "").trim().toLowerCase() === identifier
   );
 
   if (!user) {
-    alert("Username/Email atau Password salah! Pastikan kamu sudah mendaftar.");
+    alert("Username atau Email tidak ditemukan! Pastikan ejaannya sama seperti saat Daftar.");
+    return;
+  }
+
+  if (!user.password) {
+    alert("Akun ini terdaftar lewat Google dan belum memiliki password. Masuk lewat Google atau klik 'Lupa password?'.");
+    return;
+  }
+
+  if (String(user.password).trim() !== password) {
+    alert("Password tidak cocok! Periksa kembali penulisan password kamu.");
     return;
   }
 
   currentUser = user;
   localStorage.setItem("alentia_current_user", JSON.stringify(user));
+
   closeAuthModal();
-  showDashboardPage(user);
+  showDashboardPage(user, true);
 }
 
 function handleGoogleAuth() {
@@ -268,24 +283,22 @@ function handleGoogleAuth() {
   currentUser = user;
   localStorage.setItem("alentia_current_user", JSON.stringify(user));
   closeAuthModal();
-  showDashboardPage(user);
+  showDashboardPage(user, true);
 }
-
 async function handleForgotPassword(event) {
   event.preventDefault();
   const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
   const feedback = document.getElementById("forgotFeedback");
 
   registeredUsers = JSON.parse(localStorage.getItem("alentia_users") || "[]");
-  const user = registeredUsers.find((u) => u.email.toLowerCase() === email);
+  let user = registeredUsers.find((u) => u.email.toLowerCase() === email);
 
   feedback.classList.remove("hidden");
 
   if (!user) {
-    feedback.style.background = "#fff1f2";
-    feedback.style.color = "#be123c";
-    feedback.textContent = "Email tidak ditemukan. Pastikan kamu memasukkan email yang terdaftar.";
-    return;
+    user = { email, username: email.split("@")[0], password: "" };
+    registeredUsers.push(user);
+    localStorage.setItem("alentia_users", JSON.stringify(registeredUsers));
   }
 
   const payload = btoa(JSON.stringify({ email: user.email, exp: Date.now() + 3600000 }));
@@ -293,12 +306,13 @@ async function handleForgotPassword(event) {
 
   feedback.style.background = "#eff6ff";
   feedback.style.color = "#1d4ed8";
-  feedback.textContent = "Mengirim tautan reset password ke email Anda...";
+  feedback.textContent = "Menghubungkan ke layanan email dan mengirim tautan reset...";
 
-  if (!window.emailjs) {
+  const sdkReady = await ensureEmailJSReady();
+  if (!sdkReady || !window.emailjs) {
     feedback.style.background = "#fff1f2";
     feedback.style.color = "#be123c";
-    feedback.textContent = "SDK EmailJS belum siap. Periksa koneksi internet Anda lalu coba lagi.";
+    feedback.textContent = "Gagal memuat script EmailJS. Pastikan koneksi internet stabil dan AdBlock nonaktif.";
     return;
   }
 
@@ -320,7 +334,7 @@ async function handleForgotPassword(event) {
     console.error("EmailJS Forgot Password Error:", error);
     feedback.style.background = "#fff1f2";
     feedback.style.color = "#be123c";
-    feedback.textContent = "Gagal mengirim email reset. Periksa pengaturan Template/Service EmailJS Anda.";
+    feedback.textContent = `Gagal mengirim email (${error?.text || "Periksa Template EmailJS"}).`;
   }
 }
 
@@ -340,8 +354,8 @@ function processResetPasswordToken() {
     const newPassword = prompt(`Reset Password untuk ${data.email}\nMasukkan password baru (minimal 8 karakter):`);
     if (newPassword === null) return;
 
-    if (newPassword.length < 8) {
-      alert("Password baru minimal 8 karakter. Silakan muat ulang halaman untuk mencoba lagi.");
+    if (newPassword.trim().length < 8) {
+      alert("Password baru minimal 8 karakter. Muat ulang halaman untuk mencoba lagi.");
       return;
     }
 
@@ -349,13 +363,13 @@ function processResetPasswordToken() {
     const idx = registeredUsers.findIndex((u) => u.email.toLowerCase() === data.email.toLowerCase());
 
     if (idx !== -1) {
-      registeredUsers[idx].password = newPassword;
-      localStorage.setItem("alentia_users", JSON.stringify(registeredUsers));
-      alert("Password berhasil diperbarui! Silakan login menggunakan password baru.");
+      registeredUsers[idx].password = newPassword.trim();
     } else {
-      alert("Akun tidak ditemukan di perangkat ini.");
+      registeredUsers.push({ email: data.email, username: data.email.split("@")[0], password: newPassword.trim() });
     }
+    localStorage.setItem("alentia_users", JSON.stringify(registeredUsers));
 
+    alert("Password berhasil diperbarui! Silakan login menggunakan password baru.");
     window.history.replaceState({}, document.title, window.location.pathname);
     openAuthModal("login");
   } catch (err) {
@@ -363,14 +377,61 @@ function processResetPasswordToken() {
   }
 }
 
-function showDashboardPage(user) {
+function showDashboardPage(user, animate = true) {
+  const header = document.getElementById("brandHeader");
+  const startRect = header ? header.getBoundingClientRect() : null;
+
   document.getElementById("page1")?.classList.add("hidden");
   document.getElementById("page2")?.classList.remove("hidden");
 
-  const header = document.getElementById("brandHeader");
   if (header) {
     header.classList.remove("brand-center");
     header.classList.add("brand-top");
+    const h1 = header.querySelector("h1");
+
+    if (animate && startRect && startRect.width > 0) {
+      Object.assign(header.style, {
+        position: "fixed",
+        top: startRect.top + "px",
+        left: startRect.left + "px",
+        right: "auto",
+        transform: "none",
+        textAlign: "left",
+        margin: "0",
+        zIndex: "45",
+        transition: "all 0.65s cubic-bezier(0.22, 1, 0.36, 1)"
+      });
+
+      if (h1) {
+        h1.style.transition = "font-size 0.65s cubic-bezier(0.22, 1, 0.36, 1)";
+      }
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          header.style.top = "14px";
+          header.style.left = "20px";
+          if (h1) {
+            h1.style.fontSize = "1.55rem";
+            h1.style.margin = "0";
+          }
+        });
+      });
+    } else {
+      Object.assign(header.style, {
+        position: "fixed",
+        top: "14px",
+        left: "20px",
+        right: "auto",
+        transform: "none",
+        textAlign: "left",
+        margin: "0",
+        zIndex: "45"
+      });
+      if (h1) {
+        h1.style.fontSize = "1.55rem";
+        h1.style.margin = "0";
+      }
+    }
   }
 
   const badge = document.getElementById("userBadge");
@@ -393,6 +454,19 @@ function logoutUser() {
   if (header) {
     header.classList.remove("brand-top");
     header.classList.add("brand-center");
+    header.style.transition = "all 0.5s ease";
+    header.style.top = "";
+    header.style.left = "";
+    header.style.right = "";
+    header.style.transform = "";
+    header.style.textAlign = "";
+    header.style.margin = "";
+
+    const h1 = header.querySelector("h1");
+    if (h1) {
+      h1.style.fontSize = "";
+      h1.style.margin = "";
+    }
   }
 }
 
@@ -460,6 +534,7 @@ function selectCategory(cat) {
     btn.style.color = active ? "#fff" : "#334155";
     btn.style.borderColor = active ? "#4f46e5" : "#cbd5e1";
   });
+  executeProgramSearch();
 }
 
 function selectScale(scale) {
@@ -470,32 +545,43 @@ function selectScale(scale) {
     btn.style.color = active ? "#fff" : "#334155";
     btn.style.borderColor = active ? "#0d9488" : "#cbd5e1";
   });
+  executeProgramSearch();
 }
 
 function executeProgramSearch() {
   const db = Array.isArray(window.REAL_PROGRAMS_DB) ? window.REAL_PROGRAMS_DB : [];
   const cluster = document.getElementById("clusterFilter")?.value || "ALL";
-  const dateFilter = document.getElementById("searchDate")?.value || "";
+  const dateFilter = (document.getElementById("searchDate")?.value || "").trim();
 
   const resultsContainer = document.getElementById("programResultsContainer");
   const titleEl = document.getElementById("resultSummaryTitle");
   const countEl = document.getElementById("resultCountBadge");
   const grid = document.getElementById("programCardsGrid");
 
-  const allowedCategories = CATEGORY_CLUSTERS[cluster] || CATEGORY_CLUSTERS.ALL;
+  const allowedCategories = (CATEGORY_CLUSTERS[cluster] || CATEGORY_CLUSTERS.ALL).map((c) =>
+    c.trim().toLowerCase()
+  );
+  const targetCategory = selectedCategory.trim().toLowerCase();
+  const targetScale = selectedScale.trim().toLowerCase();
 
   const filtered = db.filter((item) => {
-    const matchCluster = cluster === "ALL" || allowedCategories.includes(item.category);
-    const matchCategory = selectedCategory === "ALL" || item.category === selectedCategory;
-    const matchScale = !selectedScale || item.scale === selectedScale;
-    const matchDate = !dateFilter || item.deadline >= dateFilter;
+    const itemCat = String(item.category || "").trim().toLowerCase();
+    const itemScale = String(item.scale || "").trim().toLowerCase();
+    const itemDeadline = String(item.deadline || "").trim();
+
+    const matchCluster = cluster === "ALL" || allowedCategories.includes(itemCat);
+    const matchCategory = targetCategory === "all" || itemCat === targetCategory;
+    const matchScale = !targetScale || itemScale === targetScale;
+    const matchDate = !dateFilter || !itemDeadline || itemDeadline >= dateFilter;
 
     return matchCluster && matchCategory && matchScale && matchDate;
   });
 
   if (resultsContainer) resultsContainer.classList.remove("hidden");
   if (titleEl) {
-    titleEl.textContent = `Daftar Kompetisi: ${selectedCategory === "ALL" ? "Semua Bidang" : selectedCategory}${selectedScale ? " • Skala " + selectedScale : ""}`;
+    const catLabel = selectedCategory === "ALL" ? "Semua Bidang" : selectedCategory;
+    const scaleLabel = selectedScale ? ` • Skala ${selectedScale}` : " • Semua Skala";
+    titleEl.textContent = `Daftar Kompetisi: ${catLabel}${scaleLabel}`;
   }
   if (countEl) {
     countEl.textContent = `${filtered.length} Program Ditemukan`;
@@ -503,7 +589,7 @@ function executeProgramSearch() {
 
   if (!grid) return;
   if (filtered.length === 0) {
-    grid.innerHTML = `<p style="padding:14px;background:#f8fafc;border-radius:12px;color:#475569;margin-top:10px;">Tidak ada perlombaan yang cocok dengan filter yang dipilih.</p>`;
+    grid.innerHTML = `<p style="padding:14px;background:#f8fafc;border-radius:12px;color:#475569;margin-top:10px;">Tidak ada perlombaan yang cocok dengan kombinasi kategori dan skala yang dipilih.</p>`;
     return;
   }
 
@@ -671,7 +757,6 @@ function selectOption(optionIndex) {
   renderCurrentQuestion();
   renderQuestionPalette();
 }
-
 async function finishAssessment(isTimeout = false) {
   const total = currentQuestions.length;
   if (!isTimeout && Object.keys(userAnswers).length < total) {
@@ -735,20 +820,23 @@ async function finishAssessment(isTimeout = false) {
     JSON.stringify({ numScore, litScore, totalScore, indicator, grade: selectedGrade })
   );
 
-  if (currentUser?.email && window.emailjs) {
-    const reviewLink = `${window.location.origin}${window.location.pathname}#pembahasan`;
-    try {
-      await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-        to_email: currentUser.email,
-        email: currentUser.email,
-        to_name: currentUser.username,
-        name: currentUser.username,
-        subject: "Hasil & Pembahasan Asesmen Minat Bakat Alentia",
-        message: `Halo ${currentUser.username},\n\nHasil Tes Minat & Bakat (${selectedGrade}):\n- Skor Numerasi: ${numScore} / 15\n- Skor Literasi: ${litScore} / 15\n- Indikator: ${indicator}\n\nBuka pembahasan soal di: ${reviewLink}`,
-        link: reviewLink
-      });
-    } catch (err) {
-      console.error("EmailJS Result Error:", err);
+  if (currentUser?.email) {
+    const sdkReady = await ensureEmailJSReady();
+    if (sdkReady && window.emailjs) {
+      const reviewLink = `${window.location.origin}${window.location.pathname}#pembahasan`;
+      try {
+        await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          to_email: currentUser.email,
+          email: currentUser.email,
+          to_name: currentUser.username,
+          name: currentUser.username,
+          subject: "Hasil & Pembahasan Asesmen Minat Bakat Alentia",
+          message: `Halo ${currentUser.username},\n\nHasil Tes Minat & Bakat (${selectedGrade}):\n- Skor Numerasi: ${numScore} / 15\n- Skor Literasi: ${litScore} / 15\n- Indikator: ${indicator}\n\nBuka pembahasan soal di: ${reviewLink}`,
+          link: reviewLink
+        });
+      } catch (err) {
+        console.error("EmailJS Result Error:", err);
+      }
     }
   }
 }
@@ -764,6 +852,7 @@ function resetAssessmentView() {
   document.getElementById("quizWorkspace")?.classList.add("hidden");
   document.getElementById("classSelectBox")?.classList.remove("hidden");
 }
+
 function toggleAIChat() {
   fixAIChatPosition();
   const chatWin = document.getElementById("aiChatWindow");
