@@ -5,251 +5,195 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Alentia — Platform Potensi, Lomba & Asesmen Pelajar</title>
   <script src="https://tailwindcss.com"></script>
-  <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="text-slate-700 antialiased overflow-x-hidden">
+<body>
 
-  <div id="brandHeader" class="brand-center pt-12 px-4">
-    <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-teal-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
-      Alentia
-    </h1>
+  <div id="brandHeader" class="brand-center">
+    <h1>Alentia</h1>
   </div>
 
   <main id="page1">
-    <section class="bg-page-1-top pb-14 px-6">
-      <div class="max-w-4xl mx-auto text-center mt-6 animate-enter">
-        <span class="inline-block px-4 py-1.5 rounded-full bg-white/70 text-indigo-700 text-xs font-semibold uppercase mb-5 shadow-sm">
-          Platform Pengembangan Potensi Pelajar SMA/SMK/Sederajat
-        </span>
-        <p class="text-base md:text-lg leading-relaxed text-slate-700 bg-white/60 backdrop-blur-md p-6 md:p-8 rounded-3xl border border-white/80 shadow-sm">
+    <section class="bg-page-1-top">
+      <div>
+        <span>Platform Pengembangan Potensi Pelajar SMA/SMK/Sederajat</span>
+        <p>
           Alentia merupakan sebuah platform layanan pendidikan yang bertujuan membantu pelajar SMA/SMK/sederajat di Indonesia dalam menemukan dan mengembangkan potensi diri melalui berbagai informasi program pengembangan diri, kompetisi, dan perlombaan sesuai minat serta bidang yang diminati. Alentia juga menyediakan layanan asesmen minat dan bakat untuk membantu pengguna mengenali kecenderungan potensi diri, khususnya dalam bidang literasi dan numerasi. Selain itu, tersedia layanan asisten AI yang dapat memberikan informasi, rekomendasi, serta solusi atas berbagai pertanyaan dan konsultasi seputar pendidikan maupun perlombaan. Melalui layanan ini, Alentia hadir sebagai wadah yang mendukung pelajar untuk mengenali kemampuan, memperluas kesempatan, dan mengoptimalkan potensi diri.
         </p>
       </div>
     </section>
 
-    <section class="bg-page-1-bottom py-16 px-6 min-h-[42vh] flex flex-col items-center justify-center">
-      <div class="text-center max-w-xl mx-auto animate-enter">
-        <h2 class="text-xl font-bold text-slate-800 mb-2">Mulai Perjalanan Prestasimu Sekarang</h2>
-        <p class="text-sm text-slate-600 mb-8">Masuk atau buat akun untuk mengakses ribuan lomba terkurasi dan tes minat bakat.</p>
-        <div class="flex flex-wrap items-center justify-center gap-4">
-          <button onclick="openAuthModal('register')" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-indigo-600 text-white font-semibold shadow-lg hover:scale-105 transition">
-            Daftar
-          </button>
-          <button onclick="openAuthModal('login')" class="px-8 py-3.5 rounded-2xl bg-white text-indigo-700 font-semibold border border-indigo-200 shadow-md hover:bg-indigo-50 hover:scale-105 transition">
-            Login
-          </button>
-        </div>
+    <section class="bg-page-1-bottom">
+      <div>
+        <h2>Mulai Perjalanan Prestasimu Sekarang</h2>
+        <p>Masuk atau buat akun untuk mengakses ribuan lomba terkurasi dan tes minat bakat.</p>
+        <button onclick="openAuthModal('register')">Daftar</button>
+        <button onclick="openAuthModal('login')">Login</button>
       </div>
     </section>
   </main>
-
-  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl relative">
-      <button onclick="closeAuthModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+  <div id="authModal" class="hidden">
+    <div>
+      <button onclick="closeAuthModal()" style="position:absolute;top:14px;right:18px;border:none;background:none;font-size:22px;cursor:pointer;">&times;</button>
 
       <div id="registerView" class="hidden">
-        <h3 class="text-2xl font-bold text-slate-800 mb-4">Buat Akun Alentia</h3>
-        <form onsubmit="handleRegister(event)" class="space-y-3">
-          <input id="regEmail" type="email" required placeholder="Email Aktif (nama@sekolah.sch.id)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
-          <input id="regUsername" type="text" required minlength="4" placeholder="Username" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
-          <input id="regPassword" type="password" required oninput="checkPasswordStrength(this.value)" placeholder="Password Kuat (Min. 8 karakter)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
-          <p id="passStrengthMsg" class="text-xs text-slate-500">Gunakan huruf besar, kecil, angka, dan simbol.</p>
-          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-teal-500 to-indigo-600 text-white font-semibold">Daftar Sekarang</button>
+        <h3>Buat Akun Alentia</h3>
+        <form onsubmit="handleRegister(event)">
+          <input id="regEmail" type="email" required placeholder="Email Aktif (nama@sekolah.sch.id)" />
+          <input id="regUsername" type="text" required minlength="4" placeholder="Username" />
+          <input id="regPassword" type="password" required oninput="checkPasswordStrength(this.value)" placeholder="Password Kuat (Min. 8 karakter)" />
+          <p id="passStrengthMsg" style="font-size:12px;margin:4px 0 10px;">Gunakan huruf besar, kecil, angka, dan simbol.</p>
+          <button type="submit">Daftar Sekarang</button>
         </form>
-        <button onclick="handleGoogleAuth()" class="mt-3 w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-center gap-2 text-sm font-semibold">
-          <img src="https://svgrepo.com" alt="Google" class="w-5 h-5" />
-          Daftar dengan Akun Google
-        </button>
-        <p class="text-center text-xs text-slate-500 mt-3">Sudah punya akun? <button onclick="switchAuthTab('login')" class="text-indigo-600 font-semibold">Login</button></p>
+        <button onclick="handleGoogleAuth()" style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:600;cursor:pointer;">Daftar dengan Akun Google</button>
+        <p style="text-align:center;font-size:12px;margin-top:10px;">Sudah punya akun? <button onclick="switchAuthTab('login')" style="color:#4f46e5;border:none;background:none;font-weight:700;cursor:pointer;">Login</button></p>
       </div>
 
       <div id="loginView" class="hidden">
-        <h3 class="text-2xl font-bold text-slate-800 mb-4">Login Alentia</h3>
-        <form onsubmit="handleLogin(event)" class="space-y-3">
+        <h3>Login Alentia</h3>
+        <form onsubmit="handleLogin(event)">
           
-          <input id="loginPassword" type="password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
-          <div class="text-right">
-            <button type="button" onclick="switchAuthTab('forgot')" class="text-xs text-indigo-600 hover:underline">Lupa password?</button>
+          <input id="loginPassword" type="password" required placeholder="Password" />
+          <div style="text-align:right;margin-bottom:10px;">
+            <button type="button" onclick="switchAuthTab('forgot')" style="font-size:12px;color:#4f46e5;border:none;background:none;cursor:pointer;">Lupa password?</button>
           </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold">Login</button>
+          <button type="submit">Login</button>
         </form>
-        <button onclick="handleGoogleAuth()" class="mt-3 w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-center gap-2 text-sm font-semibold">
-          <img src="https://svgrepo.com" alt="Google" class="w-5 h-5" />
-          Login dengan Akun Google
-        </button>
-        <p class="text-center text-xs text-slate-500 mt-3">Belum punya akun? <button onclick="switchAuthTab('register')" class="text-indigo-600 font-semibold">Daftar</button></p>
+        <button onclick="handleGoogleAuth()" style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:600;cursor:pointer;">Login dengan Akun Google</button>
+        <p style="text-align:center;font-size:12px;margin-top:10px;">Belum punya akun? <button onclick="switchAuthTab('register')" style="color:#4f46e5;border:none;background:none;font-weight:700;cursor:pointer;">Daftar</button></p>
       </div>
 
       <div id="forgotView" class="hidden">
-        <h3 class="text-2xl font-bold text-slate-800 mb-2">Reset Password</h3>
-        <p class="text-xs text-slate-500 mb-4">Masukkan email terdaftar untuk menerima tautan reset password.</p>
-        <form onsubmit="handleForgotPassword(event)" class="space-y-3">
-          <input id="forgotEmail" type="email" required placeholder="Email Terdaftar" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
-          <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 text-white font-semibold">Kirim Tautan Reset</button>
+        <h3>Reset Password</h3>
+        <form onsubmit="handleForgotPassword(event)">
+          <input id="forgotEmail" type="email" required placeholder="Email Terdaftar" />
+          <button type="submit">Kirim Tautan Reset</button>
         </form>
-        <div id="forgotFeedback" class="hidden mt-3 p-3 rounded-xl bg-teal-50 text-xs text-teal-800"></div>
-        <p class="text-center text-xs text-slate-500 mt-3"><button onclick="switchAuthTab('login')" class="text-indigo-600 font-semibold">&larr; Kembali ke Login</button></p>
+        <div id="forgotFeedback" class="hidden" style="margin-top:10px;padding:10px;background:#f0fdfa;font-size:12px;border-radius:8px;"></div>
+        <p style="text-align:center;font-size:12px;margin-top:10px;"><button onclick="switchAuthTab('login')" style="color:#4f46e5;border:none;background:none;font-weight:700;cursor:pointer;">&larr; Kembali ke Login</button></p>
       </div>
     </div>
   </div>
-  <section id="page2" class="hidden bg-page-2 pt-24 pb-24 px-6">
-    <div class="fixed top-5 right-6 z-40 flex items-center gap-3 bg-white/80 backdrop-blur-md px-4 py-2 rounded-full shadow-sm">
-      <span id="userBadge" class="text-xs font-semibold text-indigo-700">Halo, Pelajar!</span>
-      <button onclick="logoutUser()" class="text-xs text-rose-500 hover:underline font-medium">Keluar</button>
+  <section id="page2" class="hidden bg-page-2">
+    <div style="position:fixed;top:16px;right:20px;z-index:40;background:rgba(255,255,255,0.85);padding:8px 16px;border-radius:999px;font-size:12px;">
+      <span id="userBadge" style="font-weight:700;color:#4338ca;">Halo, Pelajar!</span>
+      <button onclick="logoutUser()" style="margin-left:10px;color:#e11d48;border:none;background:none;font-weight:600;cursor:pointer;">Keluar</button>
     </div>
 
-    <div class="max-w-5xl mx-auto glass-box rounded-3xl p-8 md:p-12 animate-enter">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-        <div class="md:col-span-7 text-left space-y-6">
-          <h2 class="text-3xl md:text-4xl font-extrabold text-slate-800 leading-tight">
-            Berani melangkah, wujudkan mimpimu!
-          </h2>
-          <p class="text-sm md:text-base text-slate-600">
-            Temukan kompetisi resmi berskala daerah hingga internasional atau ukur potensi numerasi dan literasimu bersama Lumen.
-          </p>
-          <div class="flex flex-wrap gap-4 pt-2">
-            <button onclick="showFeatureSection('programSection')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-semibold shadow-lg hover:scale-105 transition">
-              Cari Program/Perlombaan
-            </button>
-            <button onclick="showFeatureSection('tesSection')" class="px-6 py-3.5 rounded-2xl bg-white/90 text-indigo-700 border border-indigo-200 font-semibold shadow-md hover:bg-indigo-50 hover:scale-105 transition">
-              Tes Minat &amp; Bakat
-            </button>
-          </div>
+    <div class="glass-box">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div class="md:col-span-7">
+          <h2 style="font-size:1.85rem;font-weight:800;color:#1e293b;margin-bottom:12px;">Berani melangkah, wujudkan mimpimu!</h2>
+          <p style="font-size:0.95rem;color:#475569;margin-bottom:20px;">Temukan kompetisi resmi berskala daerah hingga internasional atau ukur potensi numerasi dan literasimu bersama Lumen.</p>
+          <button onclick="showFeatureSection('programSection')" style="background:linear-gradient(to right,#4f46e5,#14b8a6);color:#fff;border:none;">Cari Program/Perlombaan</button>
+          <button onclick="showFeatureSection('tesSection')" style="background:#fff;color:#4338ca;">Tes Minat &amp; Bakat</button>
         </div>
-        <div class="md:col-span-5 flex flex-col items-center justify-center">
-          <div class="animate-float flex flex-col items-center">
-            <canvas id="lumenCanvas" width="260" height="260" class="w-56 h-56 object-contain drop-shadow-xl"></canvas>
-            <span class="mt-2 px-4 py-1 rounded-full bg-white/80 text-purple-700 text-xs font-bold shadow-sm">Lumen</span>
+        <div class="md:col-span-5 flex flex-col items-center">
+          <div class="animate-float" style="text-align:center;">
+            <canvas id="lumenCanvas" width="240" height="240" style="width:200px;height:200px;"></canvas>
+            <div style="margin-top:6px;background:rgba(255,255,255,0.85);padding:4px 14px;border-radius:999px;font-size:12px;font-weight:700;color:#7e22ce;">Lumen</div>
           </div>
         </div>
       </div>
     </div>
-    <div id="programSection" class="hidden max-w-6xl mx-auto mt-10 animate-enter">
-      <div class="bg-white/85 backdrop-blur-md rounded-3xl p-6 md:p-8 shadow-lg">
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <div>
-            <h3 class="text-2xl font-bold text-slate-800">Direktori Program &amp; Perlombaan</h3>
-            <p class="text-sm text-slate-500">Pilih kategori minat/bakat, tanggal, dan skala perlombaan.</p>
-          </div>
-          <select id="clusterFilter" onchange="renderCategoryButtons()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-indigo-50 text-indigo-700">
-            <option value="ALL">Semua Kategori (15 Bidang)</option>
-            <option value="STEM">Sains, Teknologi &amp; Logika</option>
-            <option value="HUMANIORA">Bahasa, Akademik &amp; Sosial</option>
-            <option value="KREATIF">Seni, Media &amp; Kreativitas</option>
-            <option value="BISNIS_FISIK">Bisnis, Olahraga &amp; Esports</option>
-          </select>
-        </div>
 
-        <div class="mb-6">
-          <label class="block text-xs font-bold uppercase text-slate-500 mb-2">1. Pilih Kategori:</label>
-          <div id="categoryButtons" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <div>
-            <label class="block text-xs font-bold uppercase text-slate-500 mb-2">2. Pilih Tanggal:</label>
-            <input id="searchDate" type="date" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold uppercase text-slate-500 mb-2">3. Pilih Skala:</label>
-            <div id="scaleButtons" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button type="button" onclick="selectScale('Kota/Kabupaten')" data-scale="Kota/Kabupaten" class="scale-btn px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">Kota/Kabupaten</button>
-              <button type="button" onclick="selectScale('Provinsi')" data-scale="Provinsi" class="scale-btn px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">Provinsi</button>
-              <button type="button" onclick="selectScale('Nasional')" data-scale="Nasional" class="scale-btn px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">Nasional</button>
-              <button type="button" onclick="selectScale('Internasional')" data-scale="Internasional" class="scale-btn px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">Internasional</button>
-            </div>
-          </div>
-        </div>
-
-        <button onclick="executeProgramSearch()" class="px-10 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-bold shadow-md">Cari</button>
+    <div id="programSection" class="hidden">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;">
+        <h3 style="margin:0;font-size:1.35rem;font-weight:800;">Direktori Program &amp; Perlombaan</h3>
+        <select id="clusterFilter" onchange="renderCategoryButtons()" style="padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:12px;font-weight:600;">
+          <option value="ALL">Semua Kategori (15 Bidang)</option>
+          <option value="STEM">Sains, Teknologi &amp; Logika</option>
+          <option value="HUMANIORA">Bahasa, Akademik &amp; Sosial</option>
+          <option value="KREATIF">Seni, Media &amp; Kreativitas</option>
+          <option value="BISNIS_FISIK">Bisnis, Olahraga &amp; Esports</option>
+        </select>
       </div>
-
-      <div id="programResultsContainer" class="hidden mt-8">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-2">
-          <h4 id="resultSummaryTitle" class="text-lg font-bold text-slate-800"></h4>
-          <span id="resultCountBadge" class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-bold"></span>
+      <div id="categoryButtons" class="flex flex-wrap gap-2 mb-4"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <input id="searchDate" type="date" style="padding:10px;border-radius:10px;border:1px solid #cbd5e1;width:100%;" />
+        <div id="scaleButtons" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" onclick="selectScale('Kota/Kabupaten')" data-scale="Kota/Kabupaten" class="scale-btn">Kota/Kabupaten</button>
+          <button type="button" onclick="selectScale('Provinsi')" data-scale="Provinsi" class="scale-btn">Provinsi</button>
+          <button type="button" onclick="selectScale('Nasional')" data-scale="Nasional" class="scale-btn">Nasional</button>
+          <button type="button" onclick="selectScale('Internasional')" data-scale="Internasional" class="scale-btn">Internasional</button>
         </div>
-        <div id="programCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+      <button onclick="executeProgramSearch()" style="padding:12px 32px;border-radius:12px;background:linear-gradient(to right,#4f46e5,#14b8a6);color:#fff;font-weight:700;border:none;cursor:pointer;">Cari</button>
+      <div id="programResultsContainer" class="hidden" style="margin-top:20px;">
+        <h4 id="resultSummaryTitle" style="font-weight:700;margin-bottom:4px;"></h4>
+        <span id="resultCountBadge" style="font-size:12px;font-weight:700;color:#0f766e;"></span>
+        <div id="programCardsGrid"></div>
       </div>
     </div>
-    <div id="tesSection" class="hidden max-w-4xl mx-auto mt-10 animate-enter">
-      <div id="classSelectBox" class="bg-white/85 backdrop-blur-md rounded-3xl p-8 shadow-lg text-center">
-        <h3 class="text-2xl font-bold text-slate-800 mb-2">Asesmen Minat &amp; Bakat</h3>
-        <p class="text-sm text-slate-600 mb-6">Durasi 1 jam • 30 soal acak (15 Numerasi &amp; 15 Literasi). Pilih kelas Anda:</p>
-        <div class="flex flex-wrap justify-center gap-4 mb-8">
-          <button onclick="selectGrade('Kelas 10')" data-grade="Kelas 10" class="grade-btn px-7 py-3.5 rounded-2xl border-2 border-slate-200 bg-white font-bold">Kelas 10</button>
-          <button onclick="selectGrade('Kelas 11')" data-grade="Kelas 11" class="grade-btn px-7 py-3.5 rounded-2xl border-2 border-slate-200 bg-white font-bold">Kelas 11</button>
-          <button onclick="selectGrade('Kelas 12')" data-grade="Kelas 12" class="grade-btn px-7 py-3.5 rounded-2xl border-2 border-slate-200 bg-white font-bold">Kelas 12</button>
+    <div id="tesSection" class="hidden">
+      <div id="classSelectBox" style="text-align:center;">
+        <h3 style="font-size:1.4rem;font-weight:800;margin-bottom:8px;">Asesmen Minat &amp; Bakat</h3>
+        <p style="font-size:0.9rem;color:#475569;margin-bottom:18px;">Durasi 1 jam • 30 soal acak (15 Numerasi &amp; 15 Literasi). Pilih kelas:</p>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+          <button onclick="selectGrade('Kelas 10')" data-grade="Kelas 10" class="grade-btn">Kelas 10</button>
+          <button onclick="selectGrade('Kelas 11')" data-grade="Kelas 11" class="grade-btn">Kelas 11</button>
+          <button onclick="selectGrade('Kelas 12')" data-grade="Kelas 12" class="grade-btn">Kelas 12</button>
         </div>
-        <button onclick="startAssessment()" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold shadow-lg">Mulai Tes</button>
+        <button onclick="startAssessment()" style="padding:12px 32px;border-radius:12px;background:linear-gradient(to right,#4f46e5,#9333ea);color:#fff;font-weight:700;border:none;cursor:pointer;">Mulai Tes</button>
       </div>
 
-      <div id="quizWorkspace" class="hidden bg-white/95 rounded-3xl p-6 md:p-8 shadow-xl">
-        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-5 border-b border-slate-100">
+      <div id="quizWorkspace" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
           <div>
-            <span id="quizGradeLabel" class="text-xs font-bold uppercase px-3 py-1 rounded-full bg-indigo-100 text-indigo-700"></span>
-            <p class="text-sm font-semibold text-slate-600 mt-1">Terjawab: <span id="answeredCounter" class="text-indigo-600 font-bold">0</span> / 30</p>
+            <span id="quizGradeLabel" style="font-weight:700;color:#4338ca;font-size:13px;"></span>
+            <p style="margin:4px 0 0;font-size:13px;">Terjawab: <strong id="answeredCounter">0</strong> / 30</p>
           </div>
-          <div class="bg-rose-50 border border-rose-200 px-4 py-2 rounded-2xl">
-            <span class="text-xs font-semibold text-rose-600">Sisa Waktu: </span>
-            <span id="timerDisplay" class="text-lg font-extrabold text-rose-700 font-mono">01:00:00</span>
+          <div style="background:#fff1f2;padding:8px 14px;border-radius:12px;color:#be123c;font-weight:800;">
+            Sisa Waktu: <span id="timerDisplay">01:00:00</span>
           </div>
         </div>
-        <div id="questionPalette" class="grid grid-cols-10 sm:grid-cols-15 gap-1.5 mb-6"></div>
-        <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 mb-6">
-          <div class="flex justify-between mb-3">
-            <span id="qNumberBadge" class="text-xs font-bold text-indigo-600">Soal 1 dari 30</span>
-            <span id="qDomainBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-teal-100 text-teal-800"></span>
+        <div id="questionPalette" style="display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-bottom:16px;"></div>
+        <div style="background:#f8fafc;padding:18px;border-radius:14px;border:1px solid #e2e8f0;margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
+            <strong id="qNumberBadge">Soal 1 dari 30</strong>
+            <span id="qDomainBadge" style="background:#ccfbf1;color:#115e59;padding:2px 8px;border-radius:6px;font-weight:700;"></span>
           </div>
-          <p id="qText" class="text-base font-semibold text-slate-800 mb-5"></p>
-          <div id="qOptions" class="space-y-3"></div>
+          <p id="qText" style="font-weight:600;margin-bottom:14px;"></p>
+          <div id="qOptions" class="space-y-2"></div>
         </div>
-        <div class="flex items-center justify-between">
-          <button id="prevQBtn" onclick="navigateQuestion(-1)" class="px-5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">&larr; Sebelumnya</button>
-          <button id="nextQBtn" onclick="navigateQuestion(1)" class="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Selanjutnya &rarr;</button>
-          <button id="finishQuizBtn" onclick="finishAssessment()" class="hidden px-8 py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold shadow-lg">Selesai</button>
+        <div style="display:flex;justify-content:space-between;">
+          <button id="prevQBtn" onclick="navigateQuestion(-1)" style="padding:10px 18px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;">&larr; Sebelumnya</button>
+          <button id="nextQBtn" onclick="navigateQuestion(1)" style="padding:10px 20px;border-radius:10px;background:#4f46e5;color:#fff;border:none;">Selanjutnya &rarr;</button>
+          <button id="finishQuizBtn" onclick="finishAssessment()" class="hidden" style="padding:10px 24px;border-radius:10px;background:#059669;color:#fff;font-weight:700;border:none;">Selesai</button>
         </div>
-        <p id="unansweredWarning" class="hidden text-right text-xs text-rose-600 mt-2">Jawab semua 30 soal untuk memunculkan tombol Selesai.</p>
+        <p id="unansweredWarning" class="hidden" style="text-align:right;font-size:12px;color:#e11d48;margin-top:8px;">Jawab semua 30 soal agar tombol Selesai muncul.</p>
       </div>
-      <div id="quizResultBox" class="hidden bg-white/95 rounded-3xl p-8 shadow-xl text-center">
-        <h3 class="text-2xl font-extrabold text-slate-800 mb-2">Hasil Tes Minat &amp; Bakat</h3>
-        <p id="abilityIndicatorText" class="text-lg font-bold text-indigo-700 bg-indigo-50 rounded-2xl p-5 my-5"></p>
-        <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-6">
-          <div class="p-4 rounded-2xl bg-teal-50"><p class="text-xs text-teal-700">Numerasi</p><p id="numScoreText" class="text-2xl font-extrabold text-teal-800">0 / 15</p></div>
-          <div class="p-4 rounded-2xl bg-purple-50"><p class="text-xs text-purple-700">Literasi</p><p id="litScoreText" class="text-2xl font-extrabold text-purple-800">0 / 15</p></div>
-        </div>
-        <div class="p-4 rounded-2xl bg-amber-50 text-sm text-amber-900 max-w-xl mx-auto mb-6">
-          Tautan pembahasan soal telah dikirimkan ke email: <strong id="sentEmailTarget"></strong><br/>
-          <a href="#pembahasan" onclick="toggleInlineReview(event)" class="inline-block mt-2 text-indigo-700 font-bold underline">Buka Tautan Pembahasan Soal &rarr;</a>
-        </div>
-        <div id="inlineSolutionDrawer" class="hidden text-left max-h-96 overflow-y-auto space-y-3 p-4 rounded-2xl bg-slate-50 border"></div>
-        <button onclick="resetAssessmentView()" class="mt-4 px-6 py-2.5 rounded-xl bg-slate-800 text-white text-sm font-semibold">Ulangi Tes</button>
+
+      <div id="quizResultBox" class="hidden" style="text-align:center;">
+        <h3 style="font-size:1.5rem;font-weight:800;">Hasil Tes Minat &amp; Bakat</h3>
+        <p id="abilityIndicatorText" style="background:#eef2ff;color:#3730a3;padding:16px;border-radius:14px;font-weight:700;margin:16px 0;"></p>
+        <p>Skor Numerasi: <strong id="numScoreText">0 / 15</strong> | Skor Literasi: <strong id="litScoreText">0 / 15</strong></p>
+        <p style="background:#fffbeb;padding:12px;border-radius:12px;font-size:13px;margin:14px 0;">
+          Link pembahasan dikirim ke email: <strong id="sentEmailTarget"></strong><br/>
+          <a href="#pembahasan" onclick="toggleInlineReview(event)" style="color:#4338ca;font-weight:700;text-decoration:underline;">Buka Pembahasan Soal &rarr;</a>
+        </p>
+        <div id="inlineSolutionDrawer" class="hidden" style="text-align:left;max-height:300px;overflow-y:auto;padding:10px;background:#f8fafc;border-radius:12px;"></div>
+        <button onclick="resetAssessmentView()" style="margin-top:14px;padding:10px 22px;border-radius:10px;background:#1e293b;color:#fff;border:none;">Ulangi Tes</button>
       </div>
     </div>
   </section>
 
-  <div class="fixed bottom-5 right-5 z-50">
-    <div id="aiChatWindow" class="hidden mb-3 w-80 sm:w-96 bg-white rounded-3xl shadow-2xl border border-indigo-100 overflow-hidden">
-      <div class="bg-gradient-to-r from-indigo-600 to-teal-500 p-4 text-white flex items-center justify-between">
-        <div>
-          <h4 class="font-bold text-sm">Alentia AI Mentor</h4>
-          <p class="text-[11px] text-indigo-100">Konsultasi Pendidikan &amp; Perlombaan</p>
-        </div>
-        <button onclick="toggleAIChat()" class="text-white text-lg font-bold">&times;</button>
+  <div class="fixed bottom-5 right-5">
+    <div id="aiChatWindow" class="hidden">
+      <div style="background:linear-gradient(to right,#4f46e5,#14b8a6);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:13px;">Alentia AI Mentor</strong>
+        <button onclick="toggleAIChat()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">&times;</button>
       </div>
-      <div id="aiMessages" class="p-4 h-64 overflow-y-auto space-y-3 bg-slate-50 text-xs">
-        <div class="bg-white p-3 rounded-2xl shadow-sm text-slate-700">
-          Halo! Saya <strong>Alentia AI</strong>. Silakan tanyakan apa saja seputar pendidikan, jurusan, atau strategi perlombaan!
-        </div>
+      <div id="aiMessages" style="padding:12px;height:210px;overflow-y:auto;background:#f8fafc;font-size:12px;">
+        <div style="background:#fff;padding:10px;border-radius:12px;margin-bottom:8px;">Halo! Saya <strong>Alentia AI</strong>. Silakan konsultasi seputar pendidikan atau perlombaan!</div>
       </div>
-      <form onsubmit="sendAIMessage(event)" class="p-3 bg-white border-t flex gap-2">
-        <input id="aiInput" type="text" required placeholder="Tulis pertanyaan..." class="flex-1 px-3 py-2 rounded-xl border text-xs" />
-        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Kirim</button>
+      <form onsubmit="sendAIMessage(event)" style="padding:10px;display:flex;gap:6px;border-top:1px solid #e2e8f0;">
+        <input id="aiInput" type="text" required placeholder="Tulis pertanyaan..." style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+        <button type="submit" style="padding:8px 14px;background:#4f46e5;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;">Kirim</button>
       </form>
     </div>
-    <button onclick="toggleAIChat()" class="ml-auto flex items-center gap-2 px-5 py-3.5 rounded-full bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-bold text-sm shadow-xl">
-      <span>Tanya Alentia AI</span>
+    <button onclick="toggleAIChat()" style="padding:12px 20px;border-radius:999px;background:linear-gradient(to right,#4f46e5,#14b8a6);color:#fff;font-weight:700;border:none;box-shadow:0 10px 25px rgba(79,70,229,0.3);cursor:pointer;">
+      Tanya Alentia AI
     </button>
   </div>
 
