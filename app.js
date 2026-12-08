@@ -610,7 +610,10 @@ function executeProgramSearch() {
 
     const matchCluster = cluster === "ALL" || allowedCategories.includes(itemCat);
     const matchCategory = targetCategory === "all" || itemCat === targetCategory;
-    const matchScale = !targetScale || itemScale === targetScale;
+    const matchScale =
+  !targetScale ||
+  itemScale.includes(targetScale) ||
+  (itemScale.includes("s.d. nasional") && ["kota/kabupaten", "provinsi", "nasional"].includes(targetScale));
     const matchDate = !dateFilter || !itemDeadline || itemDeadline >= dateFilter;
 
     return matchCluster && matchCategory && matchScale && matchDate;
@@ -982,4 +985,319 @@ function generateMentorReply(promptText) {
   }
 
   return "Halo! Saya siap membantu memberikan rekomendasi lomba dari 15 bidang tersedia, tips persiapan kompetisi, maupun analisis hasil tes minat bakatmu. Apa yang ingin kamu tanyakan?";
+}
+const TARGET_MAJORS_DB = {
+  "Teknik Informatika / Ilmu Komputer (UI, ITB, ITS)": {
+    categories: ["Coding dan Pemrograman", "Matematika", "Sains dan Teknologi", "Inovasi dan Penelitian"],
+    baseChance: 28,
+    weightNum: 1.5,
+    weightLit: 0.9,
+    keyAchievements: "OSN Informatika/Matematika, IOI/USACO, International STEM Olympiad, atau OPSILON."
+  },
+  "Kedokteran & Ilmu Kesehatan (UI, UGM, UNAIR)": {
+    categories: ["Sains dan Teknologi", "Karya Tulis Ilmiah", "Inovasi dan Penelitian", "Akademik"],
+    baseChance: 22,
+    weightNum: 1.2,
+    weightLit: 1.3,
+    keyAchievements: "OSN Biologi/Kimia, DESCOM FKG UNAIR, OPSI Puspresnas, atau Regeneron ISEF."
+  },
+  "Teknik Industri / Mesin / Elektro (ITB, ITS, UGM)": {
+    categories: ["Sains dan Teknologi", "Matematika", "Inovasi dan Penelitian", "Coding dan Pemrograman"],
+    baseChance: 30,
+    weightNum: 1.5,
+    weightLit: 0.8,
+    keyAchievements: "OSN Fisika/Matematika, World Robot Olympiad (WRO), FIRST Robotics, atau Conrad Challenge."
+  },
+  "Manajemen / Bisnis / Ekonomi (UI, UGM, Prasetiya Mulya)": {
+    categories: ["Bisnis dan Kewirausahaan", "Akademik", "Debat dan Public Speaking", "Karya Tulis Ilmiah"],
+    baseChance: 32,
+    weightNum: 1.2,
+    weightLit: 1.2,
+    keyAchievements: "Diamond Challenge, Wharton Global Investment Competition, atau KOMPeK FEB UI."
+  },
+  "Hukum / Hubungan Internasional / Ilmu Komunikasi (UI, UGM, UNPAD)": {
+    categories: ["Debat dan Public Speaking", "Bahasa dan Sastra", "Karya Tulis Ilmiah", "Lingkungan dan Sosial"],
+    baseChance: 31,
+    weightNum: 0.8,
+    weightLit: 1.6,
+    keyAchievements: "LDBI Puspresnas, ESU Public Speaking, World Scholar’s Cup, atau KOMPeK Debate UI."
+  },
+  "Desain Komunikasi Visual / Arsitektur / Media (ITB, ISI, UMN)": {
+    categories: ["Seni dan Desain", "Fotografi dan Videografi", "Inovasi dan Penelitian", "Esports dan Game"],
+    baseChance: 34,
+    weightNum: 1.0,
+    weightLit: 1.3,
+    keyAchievements: "FLS2N Seni & Desain, DENTINE Poster UNAIR, Sony World Photography Youth, atau BAKTI Komdigi."
+  }
+};
+
+function setupTimeMachineUI() {
+  const page2 = document.getElementById("page2");
+  if (!page2) return;
+
+  // 1. Tambahkan tombol "Mesin Waktu Peluang" tepat di sebelah tombol "Tes Minat & Bakat"
+  const tesBtn = page2.querySelector("button[onclick*='tesSection']");
+  if (tesBtn && !document.getElementById("btnOpenTimeMachine")) {
+    const tmBtn = document.createElement("button");
+    tmBtn.id = "btnOpenTimeMachine";
+    tmBtn.type = "button";
+    tmBtn.textContent = "Mesin Waktu Peluang";
+    tmBtn.addEventListener("click", () => {
+      ["programSection", "tesSection", "timeMachineSection"].forEach((id) => {
+        document.getElementById(id)?.classList.add("hidden");
+      });
+      const sec = document.getElementById("timeMachineSection");
+      if (sec) {
+        sec.classList.remove("hidden");
+        updateTimeMachine();
+        sec.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+    Object.assign(tmBtn.style, {
+      background: "linear-gradient(135deg, #7c3aed, #ec4899)",
+      color: "#ffffff",
+      border: "none",
+      marginLeft: "6px",
+      marginTop: "6px",
+      cursor: "pointer"
+    });
+    tesBtn.insertAdjacentElement("afterend", tmBtn);
+  }
+
+  // 2. Buat panel Simulator "Mesin Waktu Peluang" jika belum ada
+  if (!document.getElementById("timeMachineSection")) {
+    const section = document.createElement("div");
+    section.id = "timeMachineSection";
+    section.className = "hidden";
+    Object.assign(section.style, {
+      background: "rgba(255, 255, 255, 0.96)",
+      borderRadius: "20px",
+      padding: "20px",
+      marginTop: "20px",
+      boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
+      textAlign: "left"
+    });
+
+    const majorOptions = Object.keys(TARGET_MAJORS_DB)
+      .map((m) => `<option value="${m}">${m}</option>`)
+      .join("");
+
+    section.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <div>
+          <span style="background:#f3e8ff;color:#7e22ce;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">SIMULATOR MASA DEPAN</span>
+          <h3 style="margin:6px 0 2px;font-size:1.35rem;font-weight:800;color:#1e293b;">Mesin Waktu Peluang</h3>
+        </div>
+        <div id="tmScoreBadge" style="background:#eef2ff;color:#3730a3;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:700;"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:#f8fafc;padding:14px;border-radius:14px;border:1px solid #e2e8f0;margin-bottom:16px;">
+        <div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">1. Target Jurusan & PTN Impian</label>
+          <select id="tmTargetMajor" onchange="updateTimeMachine()" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;font-size:12px;font-weight:600;background:#fff;">
+            ${majorOptions}
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">
+            2. Simulasi Jumlah Lomba Aktif: <span id="tmLombaCountLabel" style="color:#4f46e5;">3 Lomba</span>
+          </label>
+          <input id="tmLombaSlider" type="range" min="1" max="6" value="3" oninput="updateTimeMachine()" style="width:100%;accent-color:#4f46e5;cursor:pointer;" />
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;">
+            <span>1 Lomba</span><span>3 Lomba (Ideal)</span><span>6 Lomba</span>
+          </div>
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">3. Target Skala Lomba & Ritme Belajar</label>
+          <select id="tmScaleBoost" onchange="updateTimeMachine()" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;font-size:12px;font-weight:600;background:#fff;">
+            <option value="1.0">Skala Kota/Kabupaten + Belajar 3x/minggu</option>
+            <option value="1.35">Skala Provinsi + Belajar 4x/minggu</option>
+            <option value="1.75" selected>Skala Nasional + Belajar 5x/minggu</option>
+            <option value="2.2">Skala Internasional + Mentoring Intensif</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:18px;">
+        <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:16px;padding:16px;">
+          <span style="background:#ffe4e6;color:#be123c;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;">JALUR DIAM (PASIF)</span>
+          <div id="tmPassivePercent" style="font-size:2.1rem;font-weight:900;color:#be123c;margin:10px 0 4px;">0%</div>
+          <p style="font-size:12px;color:#881337;margin:0 0 8px;font-weight:600;">Tidak ikut lomba apa pun, hanya mengandalkan nilai rapor standar.</p>
+          <ul style="margin:0;padding-left:18px;font-size:12px;color:#9f1239;line-height:1.5;">
+            <li>Portofolio sertifikat kosong saat seleksi SNBP / Jalur Prestasi.</li>
+            <li>Daya saing rendah dibanding ribuan pendaftar se-Indonesia.</li>
+          </ul>
+        </div>
+
+        <div style="background:linear-gradient(135deg,#eef2ff,#f0fdfa);border:2px solid #4f46e5;border-radius:16px;padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="background:#4f46e5;color:#fff;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;">JALUR AKTIF (PROGRESIF)</span>
+            <span id="tmDeltaBadge" style="background:#059669;color:#fff;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;">+0% Peluang</span>
+          </div>
+          <div id="tmActivePercent" style="font-size:2.1rem;font-weight:900;color:#312e81;margin:10px 0 4px;">0%</div>
+          <p id="tmActiveSummary" style="font-size:12px;color:#1e293b;margin:0 0 10px;font-weight:600;"></p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="adjustLombaSlider(1)" style="padding:7px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">+ Bagaimana kalau ikut 1 lomba lagi?</button>
+            <button type="button" onclick="adjustLombaSlider(-1)" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer;">-1 Lomba</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tmRoadmapBox" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:16px;"></div>
+
+      <div>
+        <h4 style="margin:0 0 8px;font-size:14px;font-weight:800;color:#1e293b;">Lomba Relevan di Direktori Alentia untuk Target Jurusanmu:</h4>
+        <div id="tmRecommendedLombaGrid"></div>
+      </div>
+    `;
+
+    page2.appendChild(section);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", setupTimeMachineUI);
+} else {
+  setupTimeMachineUI();
+}
+function adjustLombaSlider(delta) {
+  const slider = document.getElementById("tmLombaSlider");
+  if (!slider) return;
+  const nextVal = Math.min(6, Math.max(1, Number(slider.value) + delta));
+  slider.value = String(nextVal);
+  updateTimeMachine();
+}
+
+function updateTimeMachine() {
+  setupTimeMachineUI();
+
+  const majorKey = document.getElementById("tmTargetMajor")?.value;
+  const lombaCount = Number(document.getElementById("tmLombaSlider")?.value || 3);
+  const scaleSelect = document.getElementById("tmScaleBoost");
+  const scaleMultiplier = Number(scaleSelect?.value || 1.75);
+  const majorInfo = TARGET_MAJORS_DB[majorKey] || Object.values(TARGET_MAJORS_DB)[0];
+
+  const countLabel = document.getElementById("tmLombaCountLabel");
+  if (countLabel) countLabel.textContent = `${lombaCount} Lomba`;
+
+  // Hubungkan otomatis ke hasil Tes Minat & Bakat dari localStorage
+  const savedScore = JSON.parse(localStorage.getItem("alentia_last_result") || "null");
+  const scoreBadge = document.getElementById("tmScoreBadge");
+
+  let numScore = 8;
+  let litScore = 8;
+  let gradeLabel = "Kelas 11";
+
+  if (savedScore) {
+    numScore = Number(savedScore.numScore || 0);
+    litScore = Number(savedScore.litScore || 0);
+    gradeLabel = savedScore.grade || "Kelas 11";
+    if (scoreBadge) {
+      scoreBadge.innerHTML = `Skor Tesmu: Numerasi <strong>${numScore}/15</strong> • Literasi <strong>${litScore}/15</strong> (${gradeLabel})`;
+    }
+  } else if (scoreBadge) {
+    scoreBadge.innerHTML = `Belum tes (pakai estimasi awal) • <a href="#tes" onclick="event.preventDefault();showFeatureSection('tesSection')" style="color:#4f46e5;text-decoration:underline;">Tes Minat & Bakat &rarr;</a>`;
+  }
+
+  // Hitung perbandingan peluang Jalur Diam vs Jalur Aktif
+  const aptitudeBonus = (numScore * majorInfo.weightNum + litScore * majorInfo.weightLit) * 0.75;
+  const passiveChance = Math.min(48, Math.max(12, Math.round(majorInfo.baseChance + aptitudeBonus * 0.45)));
+
+  const competitionBoost = lombaCount * 6.5 * scaleMultiplier;
+  const activeChance = Math.min(
+    95,
+    Math.max(passiveChance + 12, Math.round(passiveChance + aptitudeBonus * 0.55 + competitionBoost))
+  );
+  const deltaChance = activeChance - passiveChance;
+
+  document.getElementById("tmPassivePercent").textContent = `${passiveChance}%`;
+  document.getElementById("tmActivePercent").textContent = `${activeChance}%`;
+  document.getElementById("tmDeltaBadge").textContent = `+${deltaChance}% Peluang Naik`;
+  document.getElementById("tmActiveSummary").textContent =
+    `Dengan mengikuti ${lombaCount} lomba terkurasi & belajar rutin, peluangmu menembus ${majorKey} naik dari ${passiveChance}% menjadi ${activeChance}%!`;
+
+  // Hitung mundur bulanan dari target jurusan/PTN
+  const monthsLeft = gradeLabel === "Kelas 12" ? 4 : gradeLabel === "Kelas 11" ? 6 : 8;
+  const roadmapBox = document.getElementById("tmRoadmapBox");
+  if (roadmapBox) {
+    roadmapBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+        <strong style="font-size:13px;color:#1e293b;">Hitung Mundur Persiapan (${monthsLeft} Bulan Menuju Seleksi PTN)</strong>
+        <span style="font-size:11px;font-weight:700;color:#0f766e;">Target Portofolio: ${lombaCount} Lomba</span>
+      </div>
+      <p style="font-size:12px;color:#334155;margin:0 0 10px;"><strong>Prestasi Paling Membantu:</strong> ${majorInfo.keyAchievements}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:12px;">
+        <div style="background:#fff;padding:10px;border-radius:10px;border:1px solid #e2e8f0;">
+          <strong style="color:#4f46e5;">Bulan 1–2 (Fondasi & Pendaftaran)</strong>
+          <p style="margin:4px 0 0;color:#475569;">Latihan soal Numerasi/Literasi rutin 45 menit/hari & daftar lomba ke-1 sesuai bidang jurusan.</p>
+        </div>
+        <div style="background:#fff;padding:10px;border-radius:10px;border:1px solid #e2e8f0;">
+          <strong style="color:#0d9488;">Bulan 3–4 (Babak Penyisihan & Karya)</strong>
+          <p style="margin:4px 0 0;color:#475569;">Fokus penyisihan/pengumpulan karya untuk ${Math.min(lombaCount, 2)} kompetisi utama bersama guru pembimbing.</p>
+        </div>
+        <div style="background:#fff;padding:10px;border-radius:10px;border:1px solid #e2e8f0;">
+          <strong style="color:#7c3aed;">Bulan 5–${monthsLeft} (Final & Kurasi Sertifikat)</strong>
+          <p style="margin:4px 0 0;color:#475569;">Tuntaskan lomba ke-${lombaCount}, susun portofolio sertifikat terbaik, dan latihan UTBK/SNBP.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  // Filter lomba dari window.REAL_PROGRAMS_DB (lomba.js) sesuai kategori jurusan & skala
+  const db = Array.isArray(window.REAL_PROGRAMS_DB) ? window.REAL_PROGRAMS_DB : [];
+  const scaleKeyword =
+    scaleMultiplier >= 2.2
+      ? "internasional"
+      : scaleMultiplier >= 1.75
+      ? "nasional"
+      : scaleMultiplier >= 1.35
+      ? "provinsi"
+      : "kota";
+
+  // Prioritaskan lomba dengan kategori jurusan + skala yang selaras, lalu lengkapi dengan kategori jurusan lainnya
+  const byCategory = db.filter((item) => majorInfo.categories.includes(item.category));
+  const prioritized = [
+    ...byCategory.filter((item) => String(item.scale || "").toLowerCase().includes(scaleKeyword)),
+    ...byCategory.filter((item) => !String(item.scale || "").toLowerCase().includes(scaleKeyword))
+  ];
+
+  // Hilangkan duplikat judul lomba jika muncul di beberapa kategori
+  const uniquePrograms = [];
+  const seenTitles = new Set();
+  for (const prog of prioritized) {
+    if (!seenTitles.has(prog.title)) {
+      seenTitles.add(prog.title);
+      uniquePrograms.push(prog);
+    }
+    if (uniquePrograms.length >= lombaCount) break;
+  }
+
+  const recGrid = document.getElementById("tmRecommendedLombaGrid");
+  if (!recGrid) return;
+
+  if (uniquePrograms.length === 0) {
+    recGrid.innerHTML = `<p style="font-size:12px;color:#64748b;">Pastikan <code>lomba.js</code> dimuat sebelum <code>app.js</code> di <code>index.html</code>.</p>`;
+    return;
+  }
+
+  recGrid.innerHTML = uniquePrograms
+    .map(
+      (item, idx) => `
+      <div style="background:${item.bg || "#ffffff"};border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div style="flex:1 1 230px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+            <span style="background:rgba(255,255,255,0.92);color:#4338ca;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;">Lomba #${idx + 1} • ${item.category}</span>
+            <span style="background:rgba(255,255,255,0.92);color:#0f766e;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;">${item.scale}</span>
+          </div>
+          <h5 style="margin:4px 0;font-size:14px;font-weight:800;color:#1e293b;">${item.title}</h5>
+          <p style="margin:0 0 2px;font-size:11px;color:#334155;">Penyelenggara: <strong>${item.organizer}</strong> • Batas: <strong>${item.deadline}</strong></p>
+          ${item.note ? `<p style="margin:2px 0 0;font-size:11px;color:#475569;"><em>Jadwal:</em> ${item.note}</p>` : ""}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <a href="${item.registerUrl}" target="_blank" rel="noopener noreferrer" style="padding:8px 14px;background:#4f46e5;color:#fff;border-radius:8px;font-size:11px;font-weight:700;text-decoration:none;">Buka Situs Resmi &rarr;</a>
+        </div>
+      </div>
+    `
+    )
+    .join("");
 }
